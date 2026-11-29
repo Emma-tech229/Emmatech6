@@ -16,6 +16,10 @@
 /* Fil d annonces : plusieurs cartes cote a cote, compactes. Un appui
    ouvre l annonce en grand sur sa propre page. */
 .listings { gap: 14px; }
+/* Le bouton de publication arrive apres la derniere annonce, une fois le
+   fil parcouru. */
+.feed-cta { display: flex; justify-content: center; margin-top: 24px; }
+.feed-cta .btn { width: 100%; }
 
 .listing {
   display: flex;
@@ -67,6 +71,7 @@
   .filters { flex-direction: column; align-items: stretch; }
   .filters .search { flex: 0 0 auto; }
   .feed-head .btn { width: 100%; text-align: center; }
+  .feed-cta { margin-top: 18px; }
 
   /* Deux cartes par ligne et des vignettes carrees, plus petites qu avant. */
   .grid.listings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
