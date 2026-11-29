@@ -1,9 +1,14 @@
 # BeniGo
 
 Application de revente d'objets d'occasion entre particuliers au Benin.
-La commande reserve l'article et fixe le point de remise ; le paiement se fait
-**a la remise**, en especes ou par mobile money, directement au vendeur ou au
-livreur. BeniGo ne detient jamais l'argent des achats.
+La commande reserve l'article et fixe le mode de remise ; le paiement se fait
+**a la remise**, en especes ou par mobile money, directement au vendeur. BeniGo
+ne detient jamais l'argent des achats.
+
+La plateforme **ne fournit aucun livreur**. C'est le vendeur qui livre, ou qui
+envoie son propre livreur, ou l'acheteur qui envoie le sien recuperer l'article
+chez le vendeur. BeniGo sert a reserver l'article, tracer la remise avec un code
+et laisser une trace aux deux parties.
 
 Pages en HTML/CSS/JS separes, sans framework ni build. Le backend partage est
 **Firebase** : Firebase Authentication pour les comptes, Cloud Firestore pour
@@ -101,7 +106,7 @@ production.
 | `annonces.html` | Fil des annonces, recherche et categories |
 | `annonce.html?id=...` | Detail d'un article, galerie, commentaires, commande |
 | `publier.html` | Depot d'une annonce avec photos |
-| `commander.html?id=...` | Commande et choix du mode de remise, sans paiement |
+| `commander.html?id=...` | Commande et choix de la remise (vendeur ou livreur de l'acheteur), sans paiement |
 | `commande.html?ref=...` | Suivi de commande, code de remise et code QR |
 | `profil.html` | Compte, theme, annonces, achats et ventes |
 
@@ -124,9 +129,11 @@ production.
 La commande est creee par l'acheteur dans une transaction : elle verifie que
 l'annonce est encore `active`, ecrit la commande avec le statut `commande` puis
 passe l'annonce a `reservee`. Les regles Firestore limitent la suite du
-parcours : seul le vendeur passe la commande a `expediee` (colis remis a la
-livraison), seul l'acheteur la passe a `terminee` (article recu et paiement
-regle), et seuls l'acheteur et le vendeur peuvent lire la commande.
+parcours : seul le vendeur passe la commande a `expediee` (article remis ou
+confie a un livreur), seul l'acheteur la passe a `terminee` (article recu et
+paiement regle), et seuls l'acheteur et le vendeur peuvent lire la commande.
+Le mode de remise est porte par `delivery` : `vendeur` (le vendeur livre ou
+envoie son livreur) ou `acheteur` (l'acheteur envoie son propre livreur).
 
 ## Abonnement vendeur
 

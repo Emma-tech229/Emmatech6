@@ -29,16 +29,9 @@ import {
 import { firebaseConfig, isConfigured } from './firebase-config.js';
 import { imageHost, imageHostConfigured } from './images-config.js';
 
-export const RELAYS = [
-  { id: 'r1', name: 'Point relais Akpakpa', detail: 'Akpakpa, Cotonou' },
-  { id: 'r2', name: 'Point relais Dantokpa', detail: 'Dantokpa, Cotonou' },
-  { id: 'r3', name: 'Point relais Calavi', detail: 'Godomey, Abomey-Calavi' },
-  { id: 'r4', name: 'Point relais Porto-Novo', detail: 'Centre, Porto-Novo' }
-];
-
 export const STATUS_LABELS = {
   commande: 'Commande enregistree, paiement a la remise',
-  expediee: 'Article remis a la livraison',
+  expediee: 'Article remis ou expedie',
   terminee: 'Article recu, paiement regle'
 };
 
@@ -180,7 +173,6 @@ function orderFromDoc(snapshot) {
     sellerName: data.sellerName || 'Vendeur',
     price: data.price,
     delivery: data.delivery,
-    relay: data.relay || '',
     address: data.address || '',
     phone: data.phone || '',
     code: data.code,
@@ -496,7 +488,10 @@ export async function addComment(listingId, text) {
 /* --- commandes ---
    BeniGo ne detient jamais l argent des achats : la commande reserve l annonce
    et fixe le mode de remise, puis le paiement se fait en especes ou par mobile
-   money au moment de la remise, directement au vendeur ou au livreur. */
+   money au moment de la remise, directement au vendeur.
+   La plateforme ne fournit aucun livreur : delivery vaut 'vendeur' (le vendeur
+   livre ou envoie son propre livreur) ou 'acheteur' (l acheteur envoie le sien
+   recuperer l article chez le vendeur). */
 
 function orderRef() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -518,9 +513,8 @@ export async function createOrder(data) {
   if (!user) throw new Error('Connectez-vous pour commander.');
 
   const listingId = String((data && data.listingId) || '');
-  const delivery = data && data.delivery === 'livreur' ? 'livreur' : 'relais';
-  const relay = delivery === 'relais' ? String((data && data.relay) || '') : '';
-  const address = delivery === 'livreur' ? String((data && data.address) || '').trim() : '';
+  const delivery = data && data.delivery === 'acheteur' ? 'acheteur' : 'vendeur';
+  const address = delivery === 'vendeur' ? String((data && data.address) || '').trim() : '';
   const phone = String((data && data.phone) || user.phone || '');
 
   const target = doc(db, 'listings', listingId);
@@ -530,7 +524,9 @@ export async function createOrder(data) {
     const item = listingFromDoc(snapshot);
     if (item.sellerId === user.id) throw new Error('Vous ne pouvez pas commander votre propre annonce.');
     if (item.status !== 'active') throw new Error('Cet article est deja reserve par un autre acheteur.');
-    if (delivery === 'livreur' && address.length < 6) throw new Error('Indiquez une adresse de livraison.');
+    if (delivery === 'vendeur' && address.length < 6) {
+      throw new Error('Indiquez l adresse ou le vendeur doit livrer.');
+    }
 
     const now = Date.now();
     const ref = orderRef();
@@ -544,7 +540,6 @@ export async function createOrder(data) {
       sellerName: item.sellerName,
       price: item.price,
       delivery: delivery,
-      relay: relay,
       address: address,
       phone: phone,
       code: handoffCode(),
@@ -637,7 +632,6 @@ if (typeof document !== 'undefined') {
 }
 
 const BeniGo = {
-  RELAYS,
   STATUS_LABELS,
   SUBSCRIPTION_FREE_DAYS,
   SUBSCRIPTION_MAX_DAYS,

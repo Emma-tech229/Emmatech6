@@ -53,25 +53,28 @@ import BeniGo from './store.js';
       thumb.appendChild(img);
     }
 
-    var relaySelect = document.getElementById('relay');
-    BeniGo.RELAYS.forEach(function (relay) {
-      var option = document.createElement('option');
-      option.value = relay.name;
-      option.textContent = relay.name + ' - ' + relay.detail;
-      relaySelect.appendChild(option);
-    });
-
-    var relayField = document.getElementById('relayField');
-    var deliveryField = document.getElementById('deliveryField');
+    var addressField = document.getElementById('addressField');
+    var pickupNote = document.getElementById('pickupNote');
+    var lineHandoff = document.getElementById('lineHandoff');
     document.getElementById('phone').value = user.phone || '';
+    pickupNote.textContent = 'L article se recupere chez le vendeur : ' +
+      (listing.place || 'adresse indiquee dans l annonce') +
+      '. Prevenez le vendeur avant l enlevement.';
+
+    function syncDelivery() {
+      var mode = document.querySelector('input[name="delivery"]:checked').value;
+      var sellerDelivers = mode === 'vendeur';
+      addressField.hidden = !sellerDelivers;
+      pickupNote.hidden = sellerDelivers;
+      lineHandoff.textContent = sellerDelivers
+        ? 'Le vendeur vous livre'
+        : 'Vous envoyez votre livreur';
+    }
 
     Array.prototype.forEach.call(document.querySelectorAll('input[name="delivery"]'), function (radio) {
-      radio.addEventListener('change', function () {
-        var isRelay = document.querySelector('input[name="delivery"]:checked').value === 'relais';
-        relayField.hidden = !isRelay;
-        deliveryField.hidden = isRelay;
-      });
+      radio.addEventListener('change', syncDelivery);
     });
+    syncDelivery();
   }
 
   form.addEventListener('submit', function (event) {
@@ -82,8 +85,8 @@ import BeniGo from './store.js';
     var delivery = document.querySelector('input[name="delivery"]:checked').value;
     var address = document.getElementById('address').value;
 
-    if (delivery === 'livreur' && address.trim().length < 6) {
-      fail('Indiquez une adresse de livraison.');
+    if (delivery === 'vendeur' && address.trim().length < 6) {
+      fail('Indiquez l adresse ou le vendeur doit livrer.');
       return;
     }
 
@@ -93,8 +96,7 @@ import BeniGo from './store.js';
     BeniGo.createOrder({
       listingId: listing.id,
       delivery: delivery,
-      relay: delivery === 'relais' ? document.getElementById('relay').value : '',
-      address: delivery === 'livreur' ? address : '',
+      address: delivery === 'vendeur' ? address : '',
       phone: document.getElementById('phone').value || user.phone || ''
     }).then(function (data) {
       window.location.href = 'commande.html?ref=' + encodeURIComponent(data.ref);

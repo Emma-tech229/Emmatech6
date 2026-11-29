@@ -31,7 +31,8 @@
 
 <main class="wrap checkout">
   <h1>Commander</h1>
-  <p class="muted small">Aucun paiement en ligne. Le montant se regle a la remise, en especes ou par mobile money, directement au vendeur ou au livreur.</p>
+  <p class="muted small">Aucun paiement en ligne. Le montant se regle a la remise, en especes ou par mobile money, directement au vendeur.</p>
+  <p class="muted small">BeniGo ne fournit pas de livreur : le vendeur vous livre ou envoie son propre livreur, ou vous envoyez le votre.</p>
 
   <p class="alert error" id="error" hidden></p>
 
@@ -40,42 +41,38 @@
       <h2>1. Remise</h2>
       <div class="choices">
         <label class="choice">
-          <input type="radio" name="delivery" value="relais" checked>
+          <input type="radio" name="delivery" value="vendeur" checked>
           <span>
-            <strong>Point relais</strong>
-            <em>Le vendeur depose le colis, vous le retirez avec votre code de remise. Sans frais au lancement.</em>
+            <strong>Le vendeur livre</strong>
+            <em>Le vendeur vous apporte l'article lui-meme, ou envoie son propre livreur a l'adresse que vous indiquez.</em>
           </span>
         </label>
         <label class="choice">
-          <input type="radio" name="delivery" value="livreur">
+          <input type="radio" name="delivery" value="acheteur">
           <span>
-            <strong>Livreur BeniGo</strong>
-            <em>Un livreur de la plateforme passe prendre le colis et vous le remet a domicile. Sans frais au lancement.</em>
+            <strong>J'envoie mon livreur</strong>
+            <em>Vous envoyez votre propre livreur recuperer l'article chez le vendeur, puis vous reglez a la remise.</em>
           </span>
         </label>
       </div>
 
-      <div class="field" id="relayField">
-        <span>Point relais de retrait</span>
-        <select id="relay"></select>
-      </div>
+      <label class="field" id="addressField">
+        <span>Adresse de livraison</span>
+        <input type="text" id="address" placeholder="Exemple : rue 12, maison 45, Fidjrosse, Cotonou">
+      </label>
 
-      <div id="deliveryField" hidden>
-        <label class="field">
-          <span>Adresse de livraison</span>
-          <input type="text" id="address" placeholder="Exemple : rue 12, maison 45, Fidjrosse, Cotonou">
-        </label>
-        <label class="field">
-          <span>Telephone pendant la livraison</span>
-          <input type="tel" id="phone" inputmode="numeric" placeholder="97 00 00 00">
-        </label>
-      </div>
+      <p class="small muted note" id="pickupNote" hidden></p>
+
+      <label class="field">
+        <span>Telephone a joindre pour la remise</span>
+        <input type="tel" id="phone" inputmode="numeric" placeholder="97 00 00 00">
+      </label>
 
       <h2>2. Paiement a la remise</h2>
       <p class="small muted">
         Vous ne payez rien maintenant. A la remise, vous verifiez l'article, vous presentez
-        votre code, puis vous reglez le montant au vendeur ou au livreur en especes ou par
-        mobile money (MTN MoMo, Moov Money).
+        votre code, puis vous reglez le montant a la personne qui vous remet l'article, en
+        especes ou par mobile money (MTN MoMo, Moov Money).
       </p>
 
       <p class="small muted note">
@@ -99,7 +96,7 @@
 
       <dl class="lines">
         <div><dt>Article</dt><dd id="linePrice"></dd></div>
-        <div><dt>Livraison</dt><dd>Offerte au lancement</dd></div>
+        <div><dt>Remise</dt><dd id="lineHandoff">Le vendeur livre</dd></div>
         <div><dt>Commission BeniGo</dt><dd>Aucune</dd></div>
       </dl>
 

@@ -41,9 +41,11 @@ import BeniGo from './store.js';
     document.getElementById('itemTitle').textContent = order.listingTitle;
     document.getElementById('sellerName').textContent = order.sellerName;
     document.getElementById('buyerName').textContent = order.buyerName;
-    document.getElementById('deliveryMode').textContent = order.delivery === 'livreur'
-      ? 'Livreur BeniGo' + (order.address ? ' - ' + order.address : '')
-      : 'Point relais' + (order.relay ? ' - ' + order.relay : '');
+    var deliveryMode = 'Le vendeur vous livre';
+    if (order.delivery === 'acheteur') deliveryMode = 'Vous envoyez votre livreur';
+    if (order.delivery === 'relais') deliveryMode = 'Remise au point relais';
+    if (order.delivery === 'vendeur' && order.address) deliveryMode += ' - ' + order.address;
+    document.getElementById('deliveryMode').textContent = deliveryMode;
     document.getElementById('amount').textContent = BeniGo.money(order.price);
 
     document.getElementById('code').textContent = order.code;
@@ -67,7 +69,7 @@ import BeniGo from './store.js';
 
     var steps = [
       { key: 'commande', label: 'Commande enregistree, article reserve', who: 'acheteur' },
-      { key: 'expediee', label: 'Article remis a la livraison', who: 'vendeur' },
+      { key: 'expediee', label: 'Article remis ou expedie', who: 'vendeur' },
       { key: 'terminee', label: 'Article recu, paiement regle', who: 'acheteur' }
     ];
     var rank = { commande: 0, expediee: 1, terminee: 2 };

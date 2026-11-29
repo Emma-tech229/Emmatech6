@@ -191,24 +191,34 @@ await rejects('commentaire trop court refuse', () => BeniGo.addComment(listing.i
 const sellerId = (await BeniGo.me()).id;
 await rejects(
   'commande de sa propre annonce refusee',
-  () => BeniGo.createOrder({ listingId: listing.id, delivery: 'relais', relay: 'Point relais Akpakpa' }),
+  () => BeniGo.createOrder({
+    listingId: listing.id,
+    delivery: 'vendeur',
+    address: 'Rue 12, Fidjrosse, Cotonou'
+  }),
   'propre annonce'
 );
 
 const acheteur = await BeniGo.login('koffi@benigo.bj', 'secret2');
+await rejects(
+  'livraison par le vendeur sans adresse refusee',
+  () => BeniGo.createOrder({ listingId: listing.id, delivery: 'vendeur' }),
+  'adresse'
+);
 const order = await BeniGo.createOrder({
   listingId: listing.id,
-  delivery: 'relais',
-  relay: 'Point relais Akpakpa'
+  delivery: 'vendeur',
+  address: 'Rue 12, Fidjrosse, Cotonou'
 });
 ok('commande enregistree', order.ref.startsWith('BG-') && order.status === 'commande');
+ok('livraison par le vendeur enregistree', order.delivery === 'vendeur' && order.address.length > 6);
 ok('membres de la commande', order.members.length === 2 && order.members[0] === acheteur.id);
 ok('code de remise a 6 chiffres', /^\d{6}$/.test(order.code));
 ok('aucune donnee de paiement', order.payment === undefined && order.status !== 'sequestre');
 ok('annonce reservee', (await BeniGo.listing(listing.id)).status === 'reservee');
 await rejects(
   'annonce deja reservee refusee',
-  () => BeniGo.createOrder({ listingId: listing.id, delivery: 'relais', relay: 'Point relais Akpakpa' }),
+  () => BeniGo.createOrder({ listingId: listing.id, delivery: 'acheteur' }),
   'deja reserve'
 );
 await rejects('acheteur ne peut pas marquer la remise', () => BeniGo.shipOrder(order.ref), 'vendeur');
