@@ -7,7 +7,10 @@ import BeniGo from './store.js';
   var count = document.getElementById('feedCount');
   var search = document.getElementById('search');
   var chips = document.getElementById('chips');
-  var activeCategory = 'Tout';
+  /* La page d accueil envoie ?categorie=Telephones : la puce correspondante
+     est selectionnee des l ouverture du fil. */
+  var demandee = new URLSearchParams(window.location.search).get('categorie');
+  var activeCategory = CATEGORIES.indexOf(demandee) !== -1 ? demandee : 'Tout';
   var timer = null;
 
   BeniGo.me().then(function (user) {

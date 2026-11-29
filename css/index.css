@@ -1,3 +1,58 @@
+/* Barre de categories : defile horizontalement sur telephone, sans retour a
+   la ligne, pour rester sur une seule ligne comme dans les applications de
+   vente. */
+.cats {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.cats-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 10px 18px;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.cats-scroll::-webkit-scrollbar { display: none; }
+.cats a {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: .88rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.cats a:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
+
+/* Liste d actions verticale, une ligne par action. */
+.quick { padding: 20px 0 6px; }
+.quick-title { font-size: 1rem; color: var(--muted); margin-bottom: 10px; }
+.quick-card { padding: 0; overflow: hidden; }
+.menu-list { list-style: none; margin: 0; padding: 0; }
+.menu-list li + li { border-top: 1px solid var(--border); }
+.menu-list a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 16px;
+  color: var(--text);
+}
+.menu-list a:hover { background: var(--surface-2); text-decoration: none; }
+.menu-label { display: block; font-weight: 600; }
+.menu-hint { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); }
+.menu-go {
+  flex: 0 0 auto;
+  font-size: .82rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
 .hero {
   padding: 46px 0 24px;
   background:
