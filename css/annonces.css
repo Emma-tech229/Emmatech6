@@ -13,6 +13,10 @@
 .filters .search { margin: 0; flex: 1 1 260px; }
 .filters .search span { font-size: .82rem; }
 
+/* Fil d annonces : plusieurs cartes cote a cote, compactes. Un appui
+   ouvre l annonce en grand sur sa propre page. */
+.listings { gap: 14px; }
+
 .listing {
   display: flex;
   flex-direction: column;
@@ -63,4 +67,17 @@
   .filters { flex-direction: column; align-items: stretch; }
   .filters .search { flex: 0 0 auto; }
   .feed-head .btn { width: 100%; text-align: center; }
+
+  /* Deux cartes par ligne et des vignettes carrees, plus petites qu avant. */
+  .grid.listings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .listing-thumb { aspect-ratio: 1 / 1; }
+  .listing-body { padding: 9px 10px 10px; gap: 3px; }
+  .listing-title { font-size: .84rem; }
+  .listing-price { font-size: .88rem; }
+  .listing-meta {
+    flex-direction: column;
+    gap: 1px;
+    padding-top: 6px;
+    font-size: .7rem;
+  }
 }
