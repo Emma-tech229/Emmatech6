@@ -3,7 +3,7 @@
   var KEY = 'benigo.theme';
   var THEMES = ['vert', 'indigo', 'terre', 'nuit'];
   var LABELS = {
-    vert: 'Vert Benin',
+    vert: 'Vert Bénin',
     indigo: 'Indigo',
     terre: 'Terre cuite',
     nuit: 'Nuit'

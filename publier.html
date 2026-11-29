@@ -31,7 +31,7 @@
 
 <main class="wrap publish">
   <h1>Publier un article</h1>
-  <p class="muted small">Une annonce claire se vend plus vite. Les photos sont redimensionnees automatiquement pour rester legeres.</p>
+  <p class="muted small">Une annonce claire se vend plus vite. Les photos sont redimensionnées automatiquement pour rester légères.</p>
 
   <p class="alert error" id="formError" hidden></p>
   <p class="alert" id="formSuccess" hidden></p>
@@ -40,7 +40,7 @@
     <div class="grid cols-2">
       <label class="field">
         <span>Titre de l'annonce</span>
-        <input type="text" id="title" maxlength="80" placeholder="Exemple : Samsung A24 128 Go, tres bon etat" required>
+        <input type="text" id="title" maxlength="80" placeholder="Exemple : Samsung A24 128 Go, très bon état" required>
       </label>
 
       <label class="field">
@@ -49,24 +49,24 @@
       </label>
 
       <label class="field">
-        <span>Categorie</span>
+        <span>Catégorie</span>
         <select id="category">
-          <option>Telephones</option>
-          <option>Informatique</option>
-          <option>Maison</option>
-          <option>Vetements</option>
-          <option>Vehicules</option>
-          <option>Autres</option>
+          <option value="Telephones">Téléphones</option>
+          <option value="Informatique">Informatique</option>
+          <option value="Maison">Maison</option>
+          <option value="Vetements">Vêtements</option>
+          <option value="Vehicules">Véhicules</option>
+          <option value="Autres">Autres</option>
         </select>
       </label>
 
       <label class="field">
-        <span>Etat de l'article</span>
+        <span>État de l'article</span>
         <select id="condition">
-          <option>Neuf</option>
-          <option>Comme neuf</option>
-          <option>Bon etat</option>
-          <option>Usage</option>
+          <option value="Neuf">Neuf</option>
+          <option value="Comme neuf">Comme neuf</option>
+          <option value="Bon etat">Bon état</option>
+          <option value="Usage">Usagé</option>
         </select>
       </label>
 
@@ -78,13 +78,13 @@
       <label class="field">
         <span>Photos (au moins une, 4 maximum)</span>
         <input type="file" id="photos" accept="image/*" multiple>
-        <small class="hint">La premiere photo sert de couverture dans la liste des annonces. Une annonce sans photo n'est pas publiee.</small>
+        <small class="hint">La première photo sert de couverture dans la liste des annonces. Une annonce sans photo n'est pas publiée.</small>
       </label>
     </div>
 
     <label class="field">
       <span>Description</span>
-      <textarea id="description" maxlength="900" placeholder="Decrivez l'article : defauts, accessoires fournis, raison de la vente, disponibilite pour la remise..." required></textarea>
+      <textarea id="description" maxlength="900" placeholder="Décrivez l'article : défauts, accessoires fournis, raison de la vente, disponibilité pour la remise..." required></textarea>
     </label>
 
     <div class="previews" id="previews"></div>

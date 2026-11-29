@@ -10,6 +10,7 @@ import {
   onAuthStateChanged,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendPasswordResetEmail,
   signOut,
   updateProfile,
   deleteUser,
@@ -30,10 +31,38 @@ import { firebaseConfig, isConfigured } from './firebase-config.js';
 import { imageHost, imageHostConfigured } from './images-config.js';
 
 export const STATUS_LABELS = {
-  commande: 'Commande enregistree, paiement a la remise',
-  expediee: 'Article remis ou expedie',
-  terminee: 'Article recu, paiement regle'
+  commande: 'Commande enregistrée, paiement à la remise',
+  expediee: 'Article remis ou expédié',
+  terminee: 'Article reçu, paiement réglé'
 };
+
+/* Les valeurs enregistrees en base restent sans accent (Telephones,
+   Bon etat, ...) pour ne pas casser les annonces deja publiees : ces
+   tables ne servent qu a l affichage. */
+export const CATEGORY_LABELS = {
+  Tout: 'Tout',
+  Telephones: 'Téléphones',
+  Informatique: 'Informatique',
+  Maison: 'Maison',
+  Vetements: 'Vêtements',
+  Vehicules: 'Véhicules',
+  Autres: 'Autres'
+};
+
+export const CONDITION_LABELS = {
+  Neuf: 'Neuf',
+  'Comme neuf': 'Comme neuf',
+  'Bon etat': 'Bon état',
+  Usage: 'Usagé'
+};
+
+export function categoryLabel(value) {
+  return CATEGORY_LABELS[value] || value || 'Autres';
+}
+
+export function conditionLabel(value) {
+  return CONDITION_LABELS[value] || value || 'Bon état';
+}
 
 /* Abonnement vendeur : essai gratuit a l inscription, puis abonnement payant.
    La duree de l essai se regle ICI et nulle part ailleurs : les regles
@@ -62,7 +91,7 @@ export function subscriptionStatus(profile) {
   return { active: endAt > Date.now(), endAt: endAt, daysLeft: left > 0 ? left : 0 };
 }
 
-const CONFIG_ERROR = 'Firebase n est pas configure : renseignez js/firebase-config.js avec les cles de votre projet.';
+const CONFIG_ERROR = 'Firebase n\'est pas configuré : renseignez js/firebase-config.js avec les clés de votre projet.';
 
 export function money(value) {
   const n = Math.round(Number(value) || 0);
@@ -93,17 +122,17 @@ function normalizePhone(phone) {
 
 function authErrorMessage(error) {
   const code = error && error.code;
-  if (code === 'auth/email-already-in-use') return 'Un compte existe deja avec cet email.';
+  if (code === 'auth/email-already-in-use') return 'Un compte existe déjà avec cet email.';
   if (code === 'auth/invalid-email') return 'Adresse email invalide.';
-  if (code === 'auth/weak-password') return 'Le mot de passe doit faire au moins 6 caracteres.';
+  if (code === 'auth/weak-password') return 'Le mot de passe doit faire au moins 6 caractères.';
   if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
     return 'Email ou mot de passe incorrect.';
   }
   if (code === 'auth/wrong-password') return 'Mot de passe incorrect.';
-  if (code === 'auth/too-many-requests') return 'Trop de tentatives. Reessayez dans quelques minutes.';
-  if (code === 'auth/network-request-failed') return 'Reseau indisponible. Verifiez votre connexion.';
+  if (code === 'auth/too-many-requests') return 'Trop de tentatives. Réessayez dans quelques minutes.';
+  if (code === 'auth/network-request-failed') return 'Réseau indisponible. Vérifiez votre connexion.';
   if (code === 'permission-denied' || code === 'storage/unauthorized') {
-    return 'Action refusee par les regles de securite Firebase.';
+    return 'Action refusée par les règles de sécurité Firebase.';
   }
   return (error && error.message) || 'Erreur inattendue.';
 }
@@ -221,8 +250,8 @@ export async function signup(data) {
 
   if (name.length < 2) throw new Error('Le nom est obligatoire.');
   if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) throw new Error('Adresse email invalide.');
-  if (phone.length < 8) throw new Error('Numero de telephone invalide (8 chiffres).');
-  if (password.length < 6) throw new Error('Le mot de passe doit faire au moins 6 caracteres.');
+  if (phone.length < 8) throw new Error('Numéro de téléphone invalide (8 chiffres).');
+  if (password.length < 6) throw new Error('Le mot de passe doit faire au moins 6 caractères.');
 
   let credential;
   try {
@@ -249,7 +278,7 @@ export async function signup(data) {
     await deleteUser(user).catch(function () {});
     authUser = null;
     profile = null;
-    throw new Error('Un compte existe deja avec ce numero de telephone.');
+    throw new Error('Un compte existe déjà avec ce numéro de téléphone.');
   }
   const now = Date.now();
   const record = {
@@ -279,6 +308,25 @@ export async function login(email, password) {
     profile = null;
     return await loadProfile(credential.user);
   } catch (error) {
+    throw new Error(authErrorMessage(error));
+  }
+}
+
+/* Mot de passe oublie : Firebase envoie lui-meme le lien de reinitialisation
+   a l adresse indiquee. Aucun mot de passe ne transite par nos pages. */
+export async function resetPassword(email) {
+  assertConfigured();
+  const address = String(email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(address)) {
+    throw new Error('Adresse email invalide.');
+  }
+  try {
+    await sendPasswordResetEmail(auth, address);
+  } catch (error) {
+    const code = error && error.code;
+    if (code === 'auth/user-not-found') {
+      throw new Error('Aucun compte ne correspond à cet email.');
+    }
     throw new Error(authErrorMessage(error));
   }
 }
@@ -347,20 +395,20 @@ export async function myListings() {
 export async function addListing(data) {
   assertConfigured();
   const user = await me();
-  if (!user) throw new Error('Connectez-vous pour publier.');
+  if (!user) throw new Error('Connectez-vous pour publier une annonce.');
 
   const abonnement = subscriptionStatus(user);
   if (!abonnement.active) {
     const fin = abonnement.endAt ? ' le ' + dateLabel(abonnement.endAt) : '';
     throw new Error(
-      'Votre abonnement vendeur a expire' + fin +
+      'Votre abonnement vendeur a expiré' + fin +
       '. Renouvelez-le depuis votre profil pour publier une annonce.'
     );
   }
 
   const title = String(data.title || '').trim();
   const price = Math.round(Number(data.price));
-  if (title.length < 4) throw new Error('Le titre doit contenir au moins 4 caracteres.');
+  if (title.length < 4) throw new Error('Le titre doit contenir au moins 4 caractères.');
   if (!Number.isFinite(price) || price < 100) throw new Error('Indiquez un prix valable (minimum 100 FCFA).');
 
   /* Une annonce sans photo n est pas publiee, ni ici ni dans les regles. */
@@ -400,9 +448,9 @@ export async function removeListing(id) {
 const PHOTO_TIMEOUT_MS = 30000;
 const PHOTO_UPLOAD_URL = 'https://api.cloudinary.com/v1_1/';
 const PHOTO_NOT_CONFIGURED =
-  'L envoi des photos n est pas encore configure : renseignez cloudName et uploadPreset dans js/images-config.js.';
+  'L\'envoi des photos n\'est pas encore configuré : renseignez cloudName et uploadPreset dans js/images-config.js.';
 const PHOTO_UNAVAILABLE =
-  'L envoi des photos ne repond pas : le reseau est peut-etre trop faible, ou le service est indisponible.';
+  'L\'envoi des photos ne répond pas : le réseau est peut-être trop faible, ou le service est indisponible.';
 
 function withTimeout(promise, ms, message) {
   return new Promise((resolve, reject) => {
@@ -416,11 +464,11 @@ function withTimeout(promise, ms, message) {
 
 function photoErrorMessage(status) {
   if (status === 400 || status === 401 || status === 403) {
-    return 'Envoi de photo refuse : verifiez le cloudName et le preset non signe dans js/images-config.js.';
+    return 'Envoi de photo refusé : vérifiez le cloudName et le preset non signé dans js/images-config.js.';
   }
-  if (status === 413) return 'Cette photo est trop lourde pour le service d hebergement.';
-  if (status === 429) return 'Trop de photos envoyees en peu de temps. Reessayez dans une minute.';
-  if (status >= 500) return 'Le service d hebergement des photos est momentanement indisponible.';
+  if (status === 413) return 'Cette photo est trop lourde pour le service d\'hébergement.';
+  if (status === 429) return 'Trop de photos envoyées en peu de temps. Réessayez dans une minute.';
+  if (status >= 500) return 'Le service d\'hébergement des photos est momentanément indisponible.';
   return PHOTO_UNAVAILABLE;
 }
 
@@ -523,9 +571,9 @@ export async function createOrder(data) {
     if (!snapshot.exists()) throw new Error('Annonce introuvable.');
     const item = listingFromDoc(snapshot);
     if (item.sellerId === user.id) throw new Error('Vous ne pouvez pas commander votre propre annonce.');
-    if (item.status !== 'active') throw new Error('Cet article est deja reserve par un autre acheteur.');
+    if (item.status !== 'active') throw new Error('Cet article est déjà réservé par un autre acheteur.');
     if (delivery === 'vendeur' && address.length < 6) {
-      throw new Error('Indiquez l adresse ou le vendeur doit livrer.');
+      throw new Error('Indiquez l\'adresse où le vendeur doit livrer.');
     }
 
     const now = Date.now();
@@ -589,10 +637,10 @@ async function transition(ref, next) {
 
     if (next === 'expediee') {
       if (data.sellerId !== user.id) throw new Error('Seul le vendeur peut marquer la remise.');
-      if (data.status !== 'commande') throw new Error('Cette commande ne peut plus etre expediee.');
+      if (data.status !== 'commande') throw new Error('Cette commande ne peut plus être expédiée.');
     } else {
-      if (data.buyerId !== user.id) throw new Error('Seul l acheteur peut confirmer la reception.');
-      if (data.status === 'terminee') throw new Error('Reception deja confirmee.');
+      if (data.buyerId !== user.id) throw new Error('Seul l\'acheteur peut confirmer la réception.');
+      if (data.status === 'terminee') throw new Error('Réception déjà confirmée.');
     }
 
     const history = (data.history || []).concat([{ status: next, at: Date.now() }]);
@@ -619,7 +667,7 @@ function configurationBanner() {
     'padding:10px 16px', 'font:14px/1.4 system-ui,sans-serif', 'text-align:center'
   ].join(';'));
   box.textContent =
-    'Firebase n est pas encore configure : renseignez js/firebase-config.js puis rechargez la page.';
+    'Firebase n\'est pas encore configuré : renseignez js/firebase-config.js puis rechargez la page.';
   document.body.insertBefore(box, document.body.firstChild);
 }
 
@@ -633,12 +681,17 @@ if (typeof document !== 'undefined') {
 
 const BeniGo = {
   STATUS_LABELS,
+  CATEGORY_LABELS,
+  CONDITION_LABELS,
+  categoryLabel,
+  conditionLabel,
   SUBSCRIPTION_FREE_DAYS,
   SUBSCRIPTION_MAX_DAYS,
   subscriptionEnd,
   subscriptionStatus,
   signup,
   login,
+  resetPassword,
   logout,
   me,
   currentUser,

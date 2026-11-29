@@ -61,6 +61,15 @@ export async function signInWithEmailAndPassword(auth, email, password) {
   return { user: record.user };
 }
 
+export async function sendPasswordResetEmail(auth, email) {
+  const record = accounts.get(email);
+  if (!record) {
+    const error = new Error('user not found');
+    error.code = 'auth/user-not-found';
+    throw error;
+  }
+}
+
 export async function getIdToken(user) {
   return 'jeton-' + (user && user.uid ? user.uid : 'anonyme');
 }

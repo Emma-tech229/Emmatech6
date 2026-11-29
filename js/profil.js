@@ -73,16 +73,16 @@ import BeniGo from './store.js';
     var abonnement = BeniGo.subscriptionStatus(account);
     if (abonnement.active) {
       var jours = abonnement.daysLeft;
-      line.textContent = 'Actif jusqu au ' + BeniGo.dateLabel(abonnement.endAt) + ' (' +
+      line.textContent = "Actif jusqu'au " + BeniGo.dateLabel(abonnement.endAt) + ' (' +
         jours + (jours > 1 ? ' jours restants' : ' jour restant') + ').';
       expired.hidden = true;
       return;
     }
     line.textContent = abonnement.endAt
-      ? 'Expire le ' + BeniGo.dateLabel(abonnement.endAt) + '.'
-      : 'Aucun abonnement vendeur enregistre.';
+      ? 'Expiré le ' + BeniGo.dateLabel(abonnement.endAt) + '.'
+      : 'Aucun abonnement vendeur enregistré.';
     expired.textContent =
-      'La publication de nouvelles annonces est bloquee. Contactez l equipe BeniGo pour renouveler votre abonnement.';
+      "La publication de nouvelles annonces est bloquée. Contactez l'équipe BeniGo pour renouveler votre abonnement.";
     expired.hidden = false;
   }
 
@@ -116,7 +116,7 @@ import BeniGo from './store.js';
     var box = document.getElementById('myListings');
     box.innerHTML = '';
     if (!mine.length) {
-      emptyMessage(box, 'Vous n avez encore rien publie.', 'publier.html', 'Publier ma premiere annonce');
+      emptyMessage(box, "Vous n'avez encore rien publié.", 'publier.html', 'Publier ma première annonce');
       return;
     }
 
@@ -135,7 +135,7 @@ import BeniGo from './store.js';
       var sub = document.createElement('p');
       sub.className = 'entry-sub';
       sub.textContent = BeniGo.money(listing.price) + ' - ' +
-        (listing.status === 'active' ? 'en ligne' : 'reservee');
+        (listing.status === 'active' ? 'en ligne' : 'réservée');
       text.appendChild(title);
       text.appendChild(sub);
       main.appendChild(text);

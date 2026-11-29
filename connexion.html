@@ -50,19 +50,30 @@
       <button class="btn block" type="submit">Se connecter</button>
     </form>
 
+    <p class="small"><a href="#" id="forgotLink">Mot de passe oublié ?</a></p>
+
+    <form id="resetForm" hidden novalidate>
+      <label class="field">
+        <span>Adresse email du compte</span>
+        <input type="email" id="resetEmail" autocomplete="email" placeholder="vous@exemple.com" required>
+      </label>
+      <p class="alert" id="resetMessage" hidden></p>
+      <button class="btn block" type="submit" id="resetBtn">Recevoir le lien de réinitialisation</button>
+    </form>
+
     <p class="small muted footnote" id="lastAccount" hidden></p>
-    <p class="small">Pas encore de compte ? <a href="inscription.html">Creer un compte</a></p>
+    <p class="small">Pas encore de compte ? <a href="inscription.html">Créer un compte</a></p>
   </section>
 
   <aside class="auth-side">
-    <h2>Le paiement a la remise en une phrase</h2>
+    <h2>Le paiement à la remise en une phrase</h2>
     <p class="small">
-      BeniGo ne detient jamais votre argent : vous reglez l'article au moment ou il vous est
-      remis, en especes ou par mobile money, avec un code de remise qui trace la transaction.
+      BeniGo ne détient jamais votre argent : vous réglez l'article au moment où il vous est
+      remis, en espèces ou par mobile money, avec un code de remise qui trace la transaction.
     </p>
     <p class="small muted">
-      Les comptes sont geres par Firebase Authentication, pas par le navigateur.
-      Le mot de passe n'est jamais stocke en clair et la session reste attachee a cet appareil.
+      Les comptes sont gérés par Firebase Authentication, pas par le navigateur.
+      Le mot de passe n'est jamais stocké en clair et la session reste attachée à cet appareil.
     </p>
   </aside>
 </main>

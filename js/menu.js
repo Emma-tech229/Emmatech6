@@ -40,7 +40,7 @@ import BeniGo from './store.js';
     var action = document.createElement('button');
     action.type = 'button';
     action.className = 'menu-item-label';
-    action.textContent = 'Se deconnecter';
+    action.textContent = 'Se déconnecter';
     action.addEventListener('click', function () {
       BeniGo.logout().then(function () {
         window.location.href = 'index.html';
@@ -53,14 +53,14 @@ import BeniGo from './store.js';
   function render(user) {
     panel.innerHTML = '';
     if (!user) {
-      panel.appendChild(item('connexion.html', 'Se connecter', 'Acceder a votre compte'));
-      panel.appendChild(item('inscription.html', 'Creer un compte', 'Gratuit, moins d une minute'));
+      panel.appendChild(item('connexion.html', 'Se connecter', 'Accéder à votre compte'));
+      panel.appendChild(item('inscription.html', 'Créer un compte', "Gratuit, moins d'une minute"));
       return;
     }
     panel.appendChild(item('annonces.html', 'Acheter un article', 'Parcourir les annonces du moment'));
-    panel.appendChild(item('publier.html', 'Vendre et publier', 'Deposer une annonce avec photos'));
+    panel.appendChild(item('publier.html', 'Vendre et publier', 'Déposer une annonce avec photos'));
     panel.appendChild(item('profil.html', 'Mes achats et mes ventes', 'Suivre une commande et sa remise'));
-    panel.appendChild(item('profil.html', 'Mon profil', 'Nom, telephone et abonnement vendeur'));
+    panel.appendChild(item('profil.html', 'Mon profil', 'Nom, téléphone et abonnement vendeur'));
     panel.appendChild(logoutRow());
   }
 

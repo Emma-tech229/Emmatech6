@@ -11,7 +11,7 @@ import BeniGo from './store.js';
     return BeniGo.listing(id);
   }).then(function (result) {
     if (!result) {
-      notFound.textContent = 'Cette annonce n existe pas ou a ete retiree.';
+      notFound.textContent = "Cette annonce n'existe pas ou a été retirée.";
       notFound.hidden = false;
       return;
     }
@@ -30,12 +30,12 @@ import BeniGo from './store.js';
     document.getElementById('commentsCard').hidden = false;
     document.title = listing.title + ' - BeniGo';
 
-    document.getElementById('condition').textContent = listing.condition;
+    document.getElementById('condition').textContent = BeniGo.conditionLabel(listing.condition);
     document.getElementById('title').textContent = listing.title;
     document.getElementById('price').textContent = BeniGo.money(listing.price);
     document.getElementById('meta').textContent =
-      (listing.category || 'Autres') + ' - ' + (listing.place || 'Benin') +
-      ' - publiee le ' + BeniGo.dateLabel(listing.createdAt) + ' par ' + listing.sellerName;
+      BeniGo.categoryLabel(listing.category) + ' - ' + (listing.place || 'Bénin') +
+      ' - publiée le ' + BeniGo.dateLabel(listing.createdAt) + ' par ' + listing.sellerName;
     document.getElementById('description').textContent = listing.description || 'Aucune description fournie.';
 
     var main = document.getElementById('galleryMain');

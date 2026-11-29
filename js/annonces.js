@@ -36,7 +36,7 @@ import BeniGo from './store.js';
       button.type = 'button';
       button.setAttribute('role', 'tab');
       button.setAttribute('data-cat', name);
-      button.textContent = name;
+      button.textContent = BeniGo.categoryLabel(name);
       button.addEventListener('click', function () {
         activeCategory = name;
         markActive();
@@ -87,7 +87,7 @@ import BeniGo from './store.js';
     var meta = document.createElement('div');
     meta.className = 'listing-meta';
     var place = document.createElement('span');
-    place.textContent = listing.place || 'Benin';
+    place.textContent = listing.place || 'Bénin';
     var seller = document.createElement('span');
     seller.textContent = listing.sellerName;
     meta.appendChild(place);
@@ -111,7 +111,7 @@ import BeniGo from './store.js';
 
       empty.hidden = items.length > 0;
       if (!items.length) {
-        count.textContent = 'Aucun article ne correspond a votre recherche.';
+        count.textContent = 'Aucun article ne correspond à votre recherche.';
       } else {
         count.textContent = items.length + (items.length === 1 ? ' article disponible.' : ' articles disponibles.');
       }

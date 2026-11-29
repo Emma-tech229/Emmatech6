@@ -21,7 +21,7 @@ import BeniGo from './store.js';
   }).then(function (result) {
     if (!user) return;
     if (!result) {
-      fail('Annonce introuvable. Retournez a la liste des annonces.');
+      fail('Annonce introuvable. Retournez à la liste des annonces.');
       return;
     }
     listing = result;
@@ -30,7 +30,7 @@ import BeniGo from './store.js';
       return;
     }
     if (listing.status !== 'active') {
-      fail('Cet article est deja reserve par un autre acheteur.');
+      fail('Cet article est déjà réservé par un autre acheteur.');
       return;
     }
     render();
@@ -57,9 +57,9 @@ import BeniGo from './store.js';
     var pickupNote = document.getElementById('pickupNote');
     var lineHandoff = document.getElementById('lineHandoff');
     document.getElementById('phone').value = user.phone || '';
-    pickupNote.textContent = 'L article se recupere chez le vendeur : ' +
-      (listing.place || 'adresse indiquee dans l annonce') +
-      '. Prevenez le vendeur avant l enlevement.';
+    pickupNote.textContent = "L'article se récupère chez le vendeur : " +
+      (listing.place || "adresse indiquée dans l'annonce") +
+      ". Prévenez le vendeur avant l'enlèvement.";
 
     function syncDelivery() {
       var mode = document.querySelector('input[name="delivery"]:checked').value;
@@ -86,12 +86,12 @@ import BeniGo from './store.js';
     var address = document.getElementById('address').value;
 
     if (delivery === 'vendeur' && address.trim().length < 6) {
-      fail('Indiquez l adresse ou le vendeur doit livrer.');
+      fail("Indiquez l'adresse où le vendeur doit livrer.");
       return;
     }
 
     orderBtn.disabled = true;
-    orderBtn.textContent = 'Enregistrement.';
+    orderBtn.textContent = 'Enregistrement...';
 
     BeniGo.createOrder({
       listingId: listing.id,

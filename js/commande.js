@@ -64,13 +64,13 @@ import BeniGo from './store.js';
     }
 
     document.getElementById('handoffHint').textContent = isBuyer
-      ? 'Presentez ce code a la remise et reglez le montant au meme moment, en especes ou par mobile money.'
-      : 'Verifiez le code, encaissez le montant, puis marquez le colis comme remis. Ne communiquez pas le code avant la remise.';
+      ? 'Présentez ce code à la remise et réglez le montant au même moment, en espèces ou par mobile money.'
+      : 'Vérifiez le code, encaissez le montant, puis marquez le colis comme remis. Ne communiquez pas le code avant la remise.';
 
     var steps = [
-      { key: 'commande', label: 'Commande enregistree, article reserve', who: 'acheteur' },
-      { key: 'expediee', label: 'Article remis ou expedie', who: 'vendeur' },
-      { key: 'terminee', label: 'Article recu, paiement regle', who: 'acheteur' }
+      { key: 'commande', label: 'Commande enregistrée, article réservé', who: 'acheteur' },
+      { key: 'expediee', label: 'Article remis ou expédié', who: 'vendeur' },
+      { key: 'terminee', label: 'Article reçu, paiement réglé', who: 'acheteur' }
     ];
     var rank = { commande: 0, expediee: 1, terminee: 2 };
     var currentIndex = rank[order.status] || 0;
@@ -96,7 +96,7 @@ import BeniGo from './store.js';
       } else {
         when.className = 'when pending';
         when.textContent = index > currentIndex
-          ? (step.who === 'vendeur' ? 'En attente du vendeur' : 'En attente de l acheteur')
+          ? (step.who === 'vendeur' ? 'En attente du vendeur' : "En attente de l'acheteur")
           : 'En cours';
       }
       li.appendChild(when);
@@ -130,23 +130,23 @@ import BeniGo from './store.js';
     if (isSeller && order.status === 'commande') {
       act(
         function () { return BeniGo.shipOrder(order.ref); },
-        'J ai remis le colis et encaisse le paiement',
-        'Confirmez-vous avoir remis l article et encaisse le montant ?'
+        "J'ai remis le colis et encaissé le paiement",
+        "Confirmez-vous avoir remis l'article et encaissé le montant ?"
       );
     }
 
     if (isBuyer && order.status !== 'terminee') {
       act(
         function () { return BeniGo.confirmReception(order.ref); },
-        'J ai recu l article et j ai paye',
-        'Confirmez-vous avoir recu l article et regle le montant a la remise ?'
+        "J'ai reçu l'article et j'ai payé",
+        "Confirmez-vous avoir reçu l'article et réglé le montant à la remise ?"
       );
     }
 
     if (order.status === 'terminee') {
       var done = document.createElement('p');
       done.className = 'alert';
-      done.textContent = 'Commande terminee. Le paiement a ete regle a la remise. Vous pouvez laisser un commentaire sur l annonce.';
+      done.textContent = "Commande terminée. Le paiement a été réglé à la remise. Vous pouvez laisser un commentaire sur l'annonce.";
       actions.appendChild(done);
     }
 
@@ -154,8 +154,8 @@ import BeniGo from './store.js';
       var info = document.createElement('p');
       info.className = 'small muted';
       info.textContent = isBuyer
-        ? 'Le vendeur prepare le colis. Le bouton de confirmation apparaitra ici.'
-        : 'L acheteur confirmera la reception depuis son compte.';
+        ? 'Le vendeur prépare le colis. Le bouton de confirmation apparaîtra ici.'
+        : "L'acheteur confirmera la réception depuis son compte.";
       actions.appendChild(info);
     }
   }

@@ -81,8 +81,8 @@ const ancien = BeniGo.subscriptionStatus({ createdAt: Date.now() - Math.floor(du
 ok('profil sans date retombe sur l inscription', ancien.active && ancien.daysLeft <= Math.ceil(duree / 2) + 1, String(ancien.daysLeft));
 ok('profil absent sans abonnement', !BeniGo.subscriptionStatus(null).active);
 
-await rejects('doublon email refuse', () => BeniGo.signup({ name: 'Autre', email: 'awa@benigo.bj', phone: '97000009', password: 'secret1' }), 'existe deja');
-await rejects('telephone trop court refuse', () => BeniGo.signup({ name: 'Autre', email: 'x@benigo.bj', phone: '12', password: 'secret1' }), 'telephone');
+await rejects('doublon email refuse', () => BeniGo.signup({ name: 'Autre', email: 'awa@benigo.bj', phone: '97000009', password: 'secret1' }), 'existe déjà');
+await rejects('telephone trop court refuse', () => BeniGo.signup({ name: 'Autre', email: 'x@benigo.bj', phone: '12', password: 'secret1' }), 'téléphone');
 await rejects('mot de passe court refuse', () => BeniGo.signup({ name: 'Autre', email: 'y@benigo.bj', phone: '97000008', password: '123' }), 'mot de passe');
 
 ok('profil courant', (await BeniGo.me()).email === 'koffi@benigo.bj');
@@ -91,7 +91,7 @@ ok('telephone conserve', (await BeniGo.me()).phone === '97000002');
 await rejects(
   'telephone deja utilise refuse',
   () => BeniGo.signup({ name: 'Autre', email: 'z@benigo.bj', phone: '97000002', password: 'secret1' }),
-  'numero de telephone'
+  'numéro de téléphone'
 );
 ok('inscription refusee laisse deconnecte', (await BeniGo.me()) === null);
 
@@ -100,6 +100,21 @@ ok('deconnexion', (await BeniGo.me()) === null);
 await rejects('mot de passe incorrect refuse', () => BeniGo.login('awa@benigo.bj', 'nope'), 'incorrect');
 const logged = await BeniGo.login('awa@benigo.bj', 'secret1');
 ok('connexion email', logged.email === 'awa@benigo.bj');
+
+/* Mot de passe oublie : Firebase envoie lui-meme le lien de reinitialisation.
+   Aucun mot de passe n est modifie par la plateforme. */
+await BeniGo.resetPassword('awa@benigo.bj');
+ok('lien de reinitialisation accepte', true);
+await rejects(
+  'email inconnu pour la reinitialisation',
+  () => BeniGo.resetPassword('inconnu@benigo.bj'),
+  'Aucun compte'
+);
+await rejects(
+  'email invalide pour la reinitialisation',
+  () => BeniGo.resetPassword('pas-un-email'),
+  'invalide'
+);
 
 await rejects('titre trop court refuse', () => BeniGo.addListing({ title: 'ab', price: 5000 }), 'titre');
 await rejects('prix trop bas refuse', () => BeniGo.addListing({ title: 'Objet valable', price: 10 }), 'prix');
@@ -159,7 +174,7 @@ globalThis.fetch = async () => ({
 await rejects(
   'refus du service signale',
   () => BeniGo.uploadImage(new Blob([new Uint8Array([1])], { type: 'image/jpeg' })),
-  'verifiez le cloudName'
+  'vérifiez le cloudName'
 );
 
 /* Une coupure reseau doit aussi remonter une erreur, puis l envoi repart. */
@@ -167,7 +182,7 @@ globalThis.fetch = async () => { throw new TypeError('Failed to fetch'); };
 await rejects(
   'reseau coupe signale',
   () => BeniGo.uploadImage(new Blob([new Uint8Array([1])], { type: 'image/jpeg' })),
-  'reseau'
+  'réseau'
 );
 globalThis.fetch = async () => ({
   ok: true,
@@ -219,7 +234,7 @@ ok('annonce reservee', (await BeniGo.listing(listing.id)).status === 'reservee')
 await rejects(
   'annonce deja reservee refusee',
   () => BeniGo.createOrder({ listingId: listing.id, delivery: 'acheteur' }),
-  'deja reserve'
+  'déjà réservé'
 );
 await rejects('acheteur ne peut pas marquer la remise', () => BeniGo.shipOrder(order.ref), 'vendeur');
 
@@ -232,13 +247,13 @@ ok('vente visible cote vendeur', sellerOrders.length === 1 && sellerOrders[0].se
 await rejects('vendeur ne peut pas confirmer', () => BeniGo.confirmReception(order.ref), 'acheteur');
 const shipped = await BeniGo.shipOrder(order.ref);
 ok('vendeur declare la remise', shipped.status === 'expediee');
-await rejects('remise deux fois refusee', () => BeniGo.shipOrder(order.ref), 'plus etre expediee');
+await rejects('remise deux fois refusee', () => BeniGo.shipOrder(order.ref),   'plus être expédiée');
 
 await BeniGo.login('koffi@benigo.bj', 'secret2');
 const done = await BeniGo.confirmReception(order.ref);
 ok('acheteur confirme la remise', done.status === 'terminee');
 ok('historique de la commande', done.history.length === 3, JSON.stringify(done.history));
-await rejects('double confirmation refusee', () => BeniGo.confirmReception(order.ref), 'deja confirmee');
+await rejects('double confirmation refusee', () => BeniGo.confirmReception(order.ref), 'déjà confirmée');
 
 /* Un tiers ne doit pas acceder a la commande. */
 await BeniGo.logout();

@@ -18,7 +18,7 @@ import BeniGo from './store.js';
       blocked = true;
       submitBtn.disabled = true;
       showError(
-        'Votre abonnement vendeur a expire' +
+        'Votre abonnement vendeur a expiré' +
         (abonnement.endAt ? ' le ' + BeniGo.dateLabel(abonnement.endAt) : '') +
         '. Rendez-vous dans Mon profil pour le renouveler, puis revenez publier.'
       );
@@ -99,7 +99,7 @@ import BeniGo from './store.js';
 
     var selected = files.slice(0, slots);
     if (files.length > slots) {
-      showError('Seules les ' + slots + ' premieres photos ont ete ajoutees (4 maximum).');
+      showError('Seules les ' + slots + ' premières photos ont été ajoutées (4 maximum).');
     }
 
     Promise.all(selected.map(resize)).then(function (results) {
@@ -114,7 +114,7 @@ import BeniGo from './store.js';
 
   function publish(urls) {
     submitBtn.disabled = true;
-    successBox.textContent = 'Publication de l annonce.';
+    successBox.textContent = "Publication de l'annonce.";
     successBox.hidden = false;
     return BeniGo.addListing({
       title: document.getElementById('title').value,
@@ -156,7 +156,7 @@ import BeniGo from './store.js';
     }
 
     if (blocked) {
-      showError('Votre abonnement vendeur a expire. Rendez-vous dans Mon profil pour le renouveler.');
+      showError('Votre abonnement vendeur a expiré. Rendez-vous dans Mon profil pour le renouveler.');
       return;
     }
 
@@ -172,7 +172,7 @@ import BeniGo from './store.js';
     sendPhotos().then(publish).catch(function (error) {
       submitBtn.disabled = false;
       successBox.hidden = true;
-      showError(error.message + ' Reessayez dans un instant.');
+      showError(error.message + ' Réessayez dans un instant.');
     });
   });
 
