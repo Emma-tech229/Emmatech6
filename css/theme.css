@@ -69,6 +69,11 @@ html[data-theme="nuit"] {
 
 * { box-sizing: border-box; }
 
+/* Un element marque hidden doit rester invisible, meme s il porte une classe
+   qui impose un display (.btn, .row, etc.). Sans cette regle, les boutons
+   caches par le JavaScript continuaient de s afficher. */
+[hidden] { display: none !important; }
+
 html, body { margin: 0; padding: 0; }
 
 body {
