@@ -13,13 +13,21 @@
 <header class="site-header">
   <div class="inner">
     <a class="brand" href="index.html">Beni<span>Go</span></a>
-    <nav class="nav">
-      <a href="annonces.html" class="active">Annonces</a>
-      <a href="publier.html">Vendre</a>
-      <a href="profil.html" id="navAccount">Mon profil</a>
-    </nav>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="siteMenu">
+      <span class="menu-bars" aria-hidden="true"></span>
+    </button>
   </div>
 </header>
+
+<div class="menu-scrim" id="menuScrim" hidden></div>
+
+<nav class="site-menu" id="siteMenu" aria-label="Menu principal" aria-hidden="true">
+  <div class="menu-head">
+    <a class="brand" href="index.html">Beni<span>Go</span></a>
+    <button class="menu-close" id="menuClose" type="button">Fermer</button>
+  </div>
+  <ul class="menu-body" id="menuBody"></ul>
+</nav>
 
 <main class="wrap feed">
   <div class="feed-head spread">
@@ -54,5 +62,6 @@
 </footer>
 
 <script type="module" src="js/annonces.js"></script>
+<script type="module" src="js/menu.js"></script>
 </body>
 </html>

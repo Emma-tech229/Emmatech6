@@ -14,14 +14,21 @@
 <header class="site-header">
   <div class="inner">
     <a class="brand" href="index.html">Beni<span>Go</span></a>
-    <nav class="nav" id="nav">
-      <a href="annonces.html">Annonces</a>
-      <a href="publier.html">Vendre</a>
-      <a href="connexion.html" id="navAccount">Connexion</a>
-      <a class="btn" href="inscription.html" id="navCta">Creer mon compte</a>
-    </nav>
+    <button class="menu-btn" id="menuBtn" type="button" aria-label="Ouvrir le menu" aria-expanded="false" aria-controls="siteMenu">
+      <span class="menu-bars" aria-hidden="true"></span>
+    </button>
   </div>
 </header>
+
+<div class="menu-scrim" id="menuScrim" hidden></div>
+
+<nav class="site-menu" id="siteMenu" aria-label="Menu principal" aria-hidden="true">
+  <div class="menu-head">
+    <a class="brand" href="index.html">Beni<span>Go</span></a>
+    <button class="menu-close" id="menuClose" type="button">Fermer</button>
+  </div>
+  <ul class="menu-body" id="menuBody"></ul>
+</nav>
 
 <nav class="cats" aria-label="Categories d articles">
   <div class="cats-scroll">
@@ -36,46 +43,6 @@
 </nav>
 
 <main>
-  <section class="quick">
-    <div class="wrap">
-      <h2 class="quick-title">Que voulez-vous faire ?</h2>
-      <div class="quick-card card">
-        <ul class="menu-list">
-          <li>
-            <a href="annonces.html">
-              <span class="menu-label">Acheter un article<span class="menu-hint">Parcourir les annonces du moment</span></span>
-              <span class="menu-go">Voir</span>
-            </a>
-          </li>
-          <li>
-            <a href="publier.html">
-              <span class="menu-label">Vendre et publier<span class="menu-hint">Deposer une annonce avec photos</span></span>
-              <span class="menu-go">Publier</span>
-            </a>
-          </li>
-          <li>
-            <a href="profil.html">
-              <span class="menu-label">Mes achats et mes ventes<span class="menu-hint">Suivre une commande et sa remise</span></span>
-              <span class="menu-go">Suivre</span>
-            </a>
-          </li>
-          <li>
-            <a href="profil.html">
-              <span class="menu-label">Mon profil<span class="menu-hint">Nom, telephone et abonnement vendeur</span></span>
-              <span class="menu-go">Ouvrir</span>
-            </a>
-          </li>
-          <li>
-            <a href="inscription.html">
-              <span class="menu-label">Creer un compte<span class="menu-hint">Gratuit, moins d une minute</span></span>
-              <span class="menu-go">Commencer</span>
-            </a>
-          </li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
   <section class="hero">
     <div class="wrap hero-inner">
       <div class="hero-copy">
@@ -182,5 +149,6 @@
 </footer>
 
 <script type="module" src="js/index.js"></script>
+<script type="module" src="js/menu.js"></script>
 </body>
 </html>

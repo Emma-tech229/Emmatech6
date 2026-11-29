@@ -8,11 +8,6 @@ import BeniGo from './store.js';
 
   BeniGo.me().then(function (account) {
     user = account;
-    var nav = document.getElementById('navAccount');
-    if (!user && nav) {
-      nav.textContent = 'Connexion';
-      nav.href = 'connexion.html';
-    }
     return BeniGo.listing(id);
   }).then(function (result) {
     if (!result) {

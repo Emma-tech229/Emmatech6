@@ -13,14 +13,6 @@ import BeniGo from './store.js';
   var activeCategory = CATEGORIES.indexOf(demandee) !== -1 ? demandee : 'Tout';
   var timer = null;
 
-  BeniGo.me().then(function (user) {
-    var account = document.getElementById('navAccount');
-    if (!user && account) {
-      account.textContent = 'Connexion';
-      account.href = 'connexion.html';
-    }
-  });
-
   CATEGORIES.forEach(function (name) {
     var chip = document.createElement('button');
     chip.type = 'button';

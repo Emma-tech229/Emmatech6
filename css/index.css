@@ -29,30 +29,6 @@
 }
 .cats a:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
 
-/* Liste d actions verticale, une ligne par action. */
-.quick { padding: 20px 0 6px; }
-.quick-title { font-size: 1rem; color: var(--muted); margin-bottom: 10px; }
-.quick-card { padding: 0; overflow: hidden; }
-.menu-list { list-style: none; margin: 0; padding: 0; }
-.menu-list li + li { border-top: 1px solid var(--border); }
-.menu-list a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 13px 16px;
-  color: var(--text);
-}
-.menu-list a:hover { background: var(--surface-2); text-decoration: none; }
-.menu-label { display: block; font-weight: 600; }
-.menu-hint { display: block; font-weight: 400; font-size: .8rem; color: var(--muted); }
-.menu-go {
-  flex: 0 0 auto;
-  font-size: .82rem;
-  font-weight: 600;
-  color: var(--accent);
-}
-
 .hero {
   padding: 46px 0 24px;
   background:
