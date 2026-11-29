@@ -39,9 +39,8 @@ notarial. Aucune de ces deux options ne demande de detenir les fonds soi-meme.
    `benigo_annonces` sont deja crees, et le site envoie les photos directement
    depuis le navigateur (Firebase Storage n'est pas utilise). Le *cloud name*
    et le preset sont dans [js/images-config.js](js/images-config.js). Le compte
-   est provisoire tant qu'il n'est pas reclame : reclamez-le avec le lien
-   fourni lors de la mise en place, sinon il expire au bout de 24 heures avec
-   les photos qu'il contient. Pour repartir d'un compte personnel :
+   a ete reclame : il est permanent et les photos s'affichent depuis n'importe
+   quelle connexion. Pour repartir d'un compte personnel :
    https://cloudinary.com (gratuit, sans carte), **Settings > Upload > Upload
    presets > Add upload preset** en **Signing mode : Unsigned**, puis recopiez
    le *Cloud name* et le nom du preset dans `js/images-config.js`.

@@ -3,10 +3,9 @@
    il ne permet que de deposer une image, avec les options figees dans le
    preset (dossier, taille maximale, formats).
 
-   Le compte actuel a ete cree automatiquement (compte provisoire Cloudinary).
-   Il doit etre reclame avec le lien fourni lors de la mise en place, dans les
-   24 heures : passe ce delai le compte et les photos sont supprimes. Une fois
-   reclame, le cloudName et le preset restent les memes, rien a changer ici.
+   Le compte a ete cree automatiquement puis reclame : il est permanent, et la
+   livraison des photos fonctionne depuis n'importe quelle connexion. Le
+   cloudName et le preset sont les memes qu'avant la reclamation.
 
    Pour un autre compte, depuis https://console.cloudinary.com :
    1. Dashboard : recopiez "Cloud name" dans cloudName ci-dessous.
