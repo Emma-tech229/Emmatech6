@@ -13,9 +13,6 @@
 .filters .search { margin: 0; flex: 1 1 260px; }
 .filters .search span { font-size: .82rem; }
 
-.chips { display: flex; gap: 7px; flex-wrap: wrap; flex: 2 1 320px; }
-.chips .chip { font-size: .8rem; padding: 6px 11px; white-space: nowrap; }
-
 .listing {
   display: flex;
   flex-direction: column;
@@ -64,5 +61,6 @@
 
 @media (max-width: 560px) {
   .filters { flex-direction: column; align-items: stretch; }
+  .filters .search { flex: 0 0 auto; }
   .feed-head .btn { width: 100%; text-align: center; }
 }

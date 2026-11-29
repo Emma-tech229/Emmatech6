@@ -6,27 +6,53 @@ import BeniGo from './store.js';
   var empty = document.getElementById('empty');
   var count = document.getElementById('feedCount');
   var search = document.getElementById('search');
-  var chips = document.getElementById('chips');
-  /* La page d accueil envoie ?categorie=Telephones : la puce correspondante
-     est selectionnee des l ouverture du fil. */
+  var catsBar = document.getElementById('catsBar');
+  var catsList = document.getElementById('catsList');
+  var publishBtn = document.getElementById('publishBtn');
+  var emptyPublish = document.getElementById('emptyPublish');
+  /* La page d accueil envoie ?categorie=Telephones : la categorie
+     correspondante est selectionnee des l ouverture du fil. */
   var demandee = new URLSearchParams(window.location.search).get('categorie');
   var activeCategory = CATEGORIES.indexOf(demandee) !== -1 ? demandee : 'Tout';
   var timer = null;
+  var connected = false;
 
-  CATEGORIES.forEach(function (name) {
-    var chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'chip' + (name === activeCategory ? ' on' : '');
-    chip.textContent = name;
-    chip.addEventListener('click', function () {
-      activeCategory = name;
-      Array.prototype.forEach.call(chips.children, function (c) {
-        c.classList.toggle('on', c.textContent === name);
-      });
-      render();
+  function markActive() {
+    if (!catsList) return;
+    Array.prototype.forEach.call(catsList.children, function (button) {
+      var on = button.getAttribute('data-cat') === activeCategory;
+      button.classList.toggle('on', on);
+      button.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    chips.appendChild(chip);
-  });
+  }
+
+  /* La barre de categories et les boutons de publication n apparaissent
+     qu une fois la personne connectee. */
+  function buildCats() {
+    if (!catsList) return;
+    catsList.innerHTML = '';
+    CATEGORIES.forEach(function (name) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'tab');
+      button.setAttribute('data-cat', name);
+      button.textContent = name;
+      button.addEventListener('click', function () {
+        activeCategory = name;
+        markActive();
+        render();
+      });
+      catsList.appendChild(button);
+    });
+    markActive();
+  }
+
+  function applyAccess() {
+    if (catsBar) catsBar.hidden = !connected;
+    if (publishBtn) publishBtn.hidden = !connected;
+    if (emptyPublish) emptyPublish.hidden = !connected;
+    if (!connected) activeCategory = 'Tout';
+  }
 
   function card(listing) {
     var article = document.createElement('article');
@@ -103,5 +129,14 @@ import BeniGo from './store.js';
     timer = setTimeout(render, 250);
   });
 
-  render();
+  BeniGo.me().then(function (user) {
+    connected = !!user;
+    applyAccess();
+    buildCats();
+    render();
+  }, function () {
+    applyAccess();
+    buildCats();
+    render();
+  });
 })();

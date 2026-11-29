@@ -29,13 +29,17 @@
   <ul class="menu-body" id="menuBody"></ul>
 </nav>
 
+<nav class="cats" id="catsBar" aria-label="Categories d articles" hidden>
+  <div class="cats-scroll" id="catsList" role="tablist"></div>
+</nav>
+
 <main class="wrap feed">
   <div class="feed-head spread">
     <div>
       <h1>Les articles du moment</h1>
       <p class="muted small" id="feedCount">Chargement des annonces.</p>
     </div>
-    <a class="btn" href="publier.html">Publier une annonce</a>
+    <a class="btn" id="publishBtn" href="publier.html" hidden>Publier une annonce</a>
   </div>
 
   <div class="filters card flat">
@@ -43,14 +47,13 @@
       <span>Rechercher</span>
       <input type="search" id="search" placeholder="Telephone, meuble, vetement..." autocomplete="off">
     </label>
-    <div class="chips" id="chips"></div>
   </div>
 
   <div class="grid cols-3 listings" id="listings"></div>
   <div class="empty" id="empty" hidden>
     <p><strong>Aucune annonce a afficher.</strong></p>
     <p class="small">Publiez le premier article, il apparaitra ici immediatement.</p>
-    <a class="btn" href="publier.html">Publier une annonce</a>
+    <a class="btn" id="emptyPublish" href="publier.html" hidden>Publier une annonce</a>
   </div>
 </main>
 

@@ -229,6 +229,45 @@ p { margin: 0 0 12px; }
 .menu-item-label { display: block; font-weight: 600; font-size: .95rem; }
 .menu-item-hint { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); }
 
+/* Barre de categories : libelles sur une seule ligne, en haut de page.
+   Elle defile horizontalement au doigt et sert a filtrer les annonces. */
+.cats {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.cats-scroll {
+  display: flex;
+  gap: 20px;
+  overflow-x: auto;
+  padding: 0 18px;
+  max-width: var(--wrap);
+  margin: 0 auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.cats-scroll::-webkit-scrollbar { display: none; }
+.cats a,
+.cats button {
+  flex: 0 0 auto;
+  padding: 12px 1px 10px;
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.cats a:hover,
+.cats button:hover { color: var(--text); text-decoration: none; }
+.cats a.on,
+.cats button.on {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
