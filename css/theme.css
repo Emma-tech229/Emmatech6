@@ -394,6 +394,19 @@ p { margin: 0 0 12px; }
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Passage d une page a l autre : le contenu arrive en douceur et s efface
+   pendant le chargement suivant (voir js/transition.js). */
+main { animation: pageIn .3s ease both; }
+body.leaving main {
+  animation: none;
+  opacity: 0;
+  transition: opacity .16s ease;
+}
 @keyframes pulseDot {
   0%, 100% { opacity: 1; transform: scale(1); }
   50% { opacity: .4; transform: scale(.72); }
@@ -416,6 +429,8 @@ p { margin: 0 0 12px; }
   .site-header { animation: none; }
   .reveal { animation: none; }
   .dot { animation: none; }
+  main { animation: none; }
+  body.leaving main { transition: none; }
 }
 
 /* Point de veille : petit rond qui respire, sans image ni icone. */

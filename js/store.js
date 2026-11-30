@@ -143,12 +143,31 @@ export function ratingLabel(summary) {
   return average + '/5 (' + summary.count + ' avis)';
 }
 
+/* Tonalite de la carte selon la categorie : chaque famille d objets a sa
+   couleur de cadre, definie dans css/annonces.css. Les anciennes valeurs
+   pointent vers la meme tonalite que leur nouveau nom. */
+const CATEGORY_TONES = {
+  Telephones: 'telephones',
+  Accessoires: 'accessoires',
+  Maison: 'accessoires',
+  SacsChaussures: 'sacs',
+  Informatique: 'sacs',
+  Vetements: 'vetements',
+  Vehicules: 'vehicules',
+  Autres: 'autres'
+};
+
+export function categoryTone(value) {
+  return CATEGORY_TONES[value] || 'autres';
+}
+
 /* Carte commune au fil d annonces, a l accueil et a la fiche vendeur :
    vignette, titre, prix et deux reperes. Un seul rendu pour tout le site. */
 export function listingCard(listing, options) {
   const showSeller = !options || options.seller !== false;
   const article = document.createElement('article');
   article.className = 'listing';
+  article.setAttribute('data-cat', categoryTone(listing.category));
 
   const link = document.createElement('a');
   link.href = 'annonce.html?id=' + encodeURIComponent(listing.id);

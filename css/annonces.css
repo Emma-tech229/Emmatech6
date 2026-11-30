@@ -43,6 +43,31 @@
   .listing { transition: none; }
   .listing:hover { transform: none; }
 }
+
+/* Une couleur de cadre par famille d annonces, pour reconnaitre le fil d un
+   coup d oeil. La couleur vient du data-cat pose par listingCard(). */
+.listing[data-cat="telephones"] { --cat: #2563eb; --cat-soft: #e8effd; --cat-border: #bcd0f6; }
+.listing[data-cat="accessoires"] { --cat: #7c3aed; --cat-soft: #f1ebfd; --cat-border: #d9c9f8; }
+.listing[data-cat="sacs"] { --cat: #db2777; --cat-soft: #fce9f2; --cat-border: #f5c2da; }
+.listing[data-cat="vetements"] { --cat: #0d9488; --cat-soft: #e3f6f2; --cat-border: #b3e4dc; }
+.listing[data-cat="vehicules"] { --cat: #ea580c; --cat-soft: #fdeee3; --cat-border: #f8cfae; }
+.listing[data-cat="autres"] { --cat: #64748b; --cat-soft: #eef1f5; --cat-border: #cbd4df; }
+
+.listing[data-cat] {
+  border-color: var(--cat-border);
+  border-top: 3px solid var(--cat);
+}
+.listing[data-cat]:hover { border-color: var(--cat); }
+.listing[data-cat] .listing-price { color: var(--cat); }
+.listing[data-cat] .listing-thumb { background: var(--cat-soft); }
+
+/* Theme nuit : memes teintes, eclaircies pour rester lisibles. */
+html[data-theme="nuit"] .listing[data-cat="telephones"] { --cat: #7aa7ff; --cat-soft: #18263d; --cat-border: #2f4a78; }
+html[data-theme="nuit"] .listing[data-cat="accessoires"] { --cat: #b18cff; --cat-soft: #241b3c; --cat-border: #4b3a75; }
+html[data-theme="nuit"] .listing[data-cat="sacs"] { --cat: #ff7ab5; --cat-soft: #341c2a; --cat-border: #6d3552; }
+html[data-theme="nuit"] .listing[data-cat="vetements"] { --cat: #4fd1c5; --cat-soft: #123833; --cat-border: #25635b; }
+html[data-theme="nuit"] .listing[data-cat="vehicules"] { --cat: #ff9a5c; --cat-soft: #37231a; --cat-border: #6b432c; }
+html[data-theme="nuit"] .listing[data-cat="autres"] { --cat: #9fb0c2; --cat-soft: #1f2a33; --cat-border: #3a4b59; }
 /* Le contenu de la carte occupe toute la hauteur, pour que les prix
    s alignent d une carte a l autre. */
 .listing a {
