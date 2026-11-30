@@ -1,4 +1,4 @@
-/* Accueil : bandeau compact, chiffres vivants, nouveautes puis categories.
+/* Accueil : bandeau compact, chiffres vivants, etapes et appel a publier.
    Tout est dessine en CSS, sans image ni icone. */
 
 .hero {
@@ -70,46 +70,6 @@
   background: var(--accent);
 }
 
-.section-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
-  margin-bottom: 16px;
-}
-.section-head h2 { margin-bottom: 2px; }
-.section-head .dot { color: var(--accent); }
-
-.empty-note { margin-top: 14px; }
-
-/* Categories : six raccourcis, deux colonnes sur telephone. */
-.cat-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 14px;
-}
-.cat-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
-}
-.cat-card strong { font-size: .96rem; }
-.cat-card span { font-size: .8rem; color: var(--muted); }
-.cat-card:hover {
-  text-decoration: none;
-  border-color: var(--accent);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow);
-}
-
 .steps .card { padding: 16px; }
 .step-num {
   display: inline-flex;
@@ -143,7 +103,6 @@
   .hero-inner { grid-template-columns: 1fr; gap: 22px; }
   .hero { padding-top: 26px; }
   .hero-copy h1 { font-size: 1.72rem; }
-  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hero-panel { padding: 18px; }
 }
 
