@@ -1,6 +1,7 @@
 import BeniGo from './store.js';
+
 (function () {
-  var CATEGORIES = ['Tout', 'Telephones', 'Informatique', 'Maison', 'Vetements', 'Vehicules', 'Autres'];
+  var CATEGORIES = ['Tout', 'Telephones', 'Accessoires', 'SacsChaussures', 'Vetements', 'Vehicules', 'Autres'];
 
   var grid = document.getElementById('listings');
   var empty = document.getElementById('empty');
@@ -54,60 +55,16 @@ import BeniGo from './store.js';
     if (!connected) activeCategory = 'Tout';
   }
 
-  function card(listing) {
-    var article = document.createElement('article');
-    article.className = 'listing';
-
-    var link = document.createElement('a');
-    link.href = 'annonce.html?id=' + encodeURIComponent(listing.id);
-
-    var thumb = document.createElement('div');
-    thumb.className = 'listing-thumb';
-    if (listing.images && listing.images[0]) {
-      var img = document.createElement('img');
-      img.src = listing.images[0];
-      img.alt = listing.title;
-      img.loading = 'lazy';
-      thumb.appendChild(img);
-    } else {
-      thumb.textContent = 'Sans photo';
-    }
-
-    var body = document.createElement('div');
-    body.className = 'listing-body';
-
-    var title = document.createElement('div');
-    title.className = 'listing-title';
-    title.textContent = listing.title;
-
-    var price = document.createElement('div');
-    price.className = 'listing-price';
-    price.textContent = BeniGo.money(listing.price);
-
-    var meta = document.createElement('div');
-    meta.className = 'listing-meta';
-    var place = document.createElement('span');
-    place.textContent = listing.place || 'Bénin';
-    var seller = document.createElement('span');
-    seller.textContent = listing.sellerName;
-    meta.appendChild(place);
-    meta.appendChild(seller);
-
-    body.appendChild(title);
-    body.appendChild(price);
-    body.appendChild(meta);
-
-    link.appendChild(thumb);
-    link.appendChild(body);
-    article.appendChild(link);
-    return article;
-  }
-
   function render() {
     count.textContent = 'Chargement des annonces.';
     return BeniGo.listings({ q: search.value, category: activeCategory }).then(function (items) {
       grid.innerHTML = '';
-      items.forEach(function (listing) { grid.appendChild(card(listing)); });
+      items.forEach(function (listing, index) {
+        var card = BeniGo.listingCard(listing);
+        card.classList.add('reveal');
+        card.style.animationDelay = (index < 12 ? index * 40 : 0) + 'ms';
+        grid.appendChild(card);
+      });
 
       empty.hidden = items.length > 0;
       if (!items.length) {

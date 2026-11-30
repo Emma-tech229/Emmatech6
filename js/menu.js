@@ -13,7 +13,7 @@ import BeniGo from './store.js';
 
   var page = window.location.pathname.split('/').pop() || 'index.html';
 
-  function item(href, label, hint) {
+  function item(href, label, hint, count) {
     var row = document.createElement('li');
     var link = document.createElement('a');
     link.href = href;
@@ -23,6 +23,13 @@ import BeniGo from './store.js';
     title.className = 'menu-item-label';
     title.textContent = label;
     link.appendChild(title);
+
+    if (count) {
+      var badge = document.createElement('span');
+      badge.className = 'menu-count';
+      badge.textContent = String(count);
+      link.appendChild(badge);
+    }
 
     if (hint) {
       var note = document.createElement('span');
@@ -50,7 +57,7 @@ import BeniGo from './store.js';
     return row;
   }
 
-  function render(user) {
+  function render(user, unseen) {
     panel.innerHTML = '';
     if (!user) {
       panel.appendChild(item('connexion.html', 'Se connecter', 'Accéder à votre compte'));
@@ -59,8 +66,14 @@ import BeniGo from './store.js';
     }
     panel.appendChild(item('annonces.html', 'Acheter un article', 'Parcourir les annonces du moment'));
     panel.appendChild(item('publier.html', 'Vendre et publier', 'Déposer une annonce avec photos'));
-    panel.appendChild(item('profil.html', 'Mes achats et mes ventes', 'Suivre une commande et sa remise'));
+    panel.appendChild(item(
+      'profil.html',
+      'Mes achats et mes ventes',
+      'Suivre une commande et sa remise',
+      unseen
+    ));
     panel.appendChild(item('profil.html', 'Mon profil', 'Nom, téléphone et abonnement vendeur'));
+    panel.appendChild(item('vendeur.html?id=' + encodeURIComponent(user.id), 'Ma fiche publique', 'Ce que voient les autres membres'));
     panel.appendChild(logoutRow());
   }
 
@@ -83,6 +96,15 @@ import BeniGo from './store.js';
     if (link) setOpen(false);
   });
 
-  render(null);
-  BeniGo.me().then(render, function () {});
+  render(null, 0);
+  BeniGo.me().then(function (user) {
+    if (!user) {
+      render(null, 0);
+      return;
+    }
+    render(user, 0);
+    BeniGo.orders().then(function (orders) {
+      render(user, BeniGo.unseenActivity(orders, user));
+    }, function () {});
+  }, function () {});
 })();

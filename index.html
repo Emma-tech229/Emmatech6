@@ -6,6 +6,7 @@
 <title>BeniGo - Achetez et revendez en confiance</title>
 <meta name="description" content="BeniGo, l'application béninoise pour revendre les objets que vous n'utilisez plus et acheter auprès de particuliers, avec commande suivie et paiement à la remise.">
 <link rel="stylesheet" href="css/theme.css">
+<link rel="stylesheet" href="css/annonces.css">
 <link rel="stylesheet" href="css/index.css">
 <script src="js/theme.js"></script>
 </head>
@@ -34,15 +35,23 @@
   <section class="hero">
     <div class="wrap hero-inner">
       <div class="hero-copy">
-        <span class="badge">Cotonou, Abomey-Calavi, Porto-Novo</span>
-        <h1>Vendez ce que vous n'utilisez plus. Achetez sans vous faire avoir.</h1>
+        <span class="badge badge-live"><span class="dot" aria-hidden="true"></span>Cotonou, Abomey-Calavi, Porto-Novo</span>
+        <h1>Ce que vous n'utilisez plus vaut de l'argent.</h1>
         <p class="muted hero-text">
-          Commande suivie, paiement à la remise, en espèces ou par mobile money.
+          Achetez près de chez vous, payez seulement quand l'article est dans vos mains,
+          et laissez une trace à chaque remise.
         </p>
-        <div class="row">
-          <a class="btn" href="connexion.html">Se connecter</a>
+        <div class="row hero-actions">
+          <a class="btn" href="annonces.html">Voir les articles</a>
+          <a class="btn ghost" href="inscription.html">Créer mon compte</a>
         </div>
+        <ul class="hero-stats">
+          <li><strong data-stat="listings">...</strong><span>articles en ligne</span></li>
+          <li><strong data-stat="sellers">...</strong><span>vendeurs actifs</span></li>
+          <li><strong>0 FCFA</strong><span>d'avance à verser</span></li>
+        </ul>
       </div>
+
       <div class="hero-panel card">
         <p class="panel-label">Ce que BeniGo garantit</p>
         <ul class="check-list">
@@ -52,6 +61,63 @@
           <li>Inscription gratuite, puis abonnement vendeur pour publier.</li>
         </ul>
       </div>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="section-head">
+      <div>
+        <h2><span class="dot live" aria-hidden="true"></span>Nouveautés</h2>
+        <p class="small muted">Les derniers articles mis en ligne par les vendeurs.</p>
+      </div>
+      <a class="btn ghost" href="annonces.html">Tout voir</a>
+    </div>
+
+    <div class="grid cols-3 listings" id="latest"></div>
+    <p class="small muted empty-note" id="latestNote" hidden></p>
+  </section>
+
+  <section class="wrap section">
+    <h2>Parcourir par catégorie</h2>
+    <div class="cat-grid">
+      <a class="cat-card" href="annonces.html?categorie=Telephones"><strong>Téléphones</strong><span>Récents et occasions</span></a>
+      <a class="cat-card" href="annonces.html?categorie=SacsChaussures"><strong>Sacs et chaussures</strong><span>Sacs à main, chaussures et ceintures</span></a>
+      <a class="cat-card" href="annonces.html?categorie=Accessoires"><strong>Accessoires</strong><span>Montres, bijoux et petits accessoires</span></a>
+      <a class="cat-card" href="annonces.html?categorie=Vetements"><strong>Vêtements</strong><span>Homme, femme, enfant</span></a>
+      <a class="cat-card" href="annonces.html?categorie=Vehicules"><strong>Véhicules</strong><span>Motos et voitures</span></a>
+      <a class="cat-card" href="annonces.html?categorie=Autres"><strong>Autres</strong><span>Tout le reste</span></a>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <h2>Comment ça marche</h2>
+    <p class="small muted">Trois étapes, aucune avance d'argent.</p>
+    <div class="grid cols-3 steps">
+      <div class="card">
+        <span class="step-num">1</span>
+        <h3>Vous trouvez l'article</h3>
+        <p class="small muted">Parcourez les annonces, lisez la description et les commentaires, puis réservez l'article depuis la fiche.</p>
+      </div>
+      <div class="card">
+        <span class="step-num">2</span>
+        <h3>Vous convenez de la remise</h3>
+        <p class="small muted">Le vendeur livre, ou vous envoyez votre livreur. Le numéro de téléphone sert à se joindre.</p>
+      </div>
+      <div class="card">
+        <span class="step-num">3</span>
+        <h3>Vous payez en main propre</h3>
+        <p class="small muted">Vous vérifiez l'article, le vendeur saisit votre code de remise, puis vous réglez en espèces ou par mobile money.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap section">
+    <div class="cta card">
+      <div>
+        <h2>Un objet qui dort chez vous ?</h2>
+        <p class="muted small">Publiez une annonce avec photos en quelques minutes. La première période de vente est offerte.</p>
+      </div>
+      <a class="btn" href="publier.html">Vendre un article</a>
     </div>
   </section>
 </main>

@@ -31,8 +31,27 @@
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
-.listing:hover { border-color: var(--accent); }
-.listing a { color: inherit; text-decoration: none; display: block; }
+.listing {
+  transition: border-color .15s ease, transform .15s ease, box-shadow .15s ease;
+}
+.listing:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 2px 4px rgba(16, 24, 20, .06), 0 12px 28px rgba(16, 24, 20, .09);
+}
+@media (prefers-reduced-motion: reduce) {
+  .listing { transition: none; }
+  .listing:hover { transform: none; }
+}
+/* Le contenu de la carte occupe toute la hauteur, pour que les prix
+   s alignent d une carte a l autre. */
+.listing a {
+  color: inherit;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
 
 .listing-thumb {
   aspect-ratio: 4 / 3;

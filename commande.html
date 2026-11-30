@@ -47,17 +47,41 @@
         <ol class="timeline" id="timeline"></ol>
 
         <div class="actions" id="actions"></div>
+
+        <form class="handoff-form" id="codeForm" hidden novalidate>
+          <label class="field">
+            <span>Code de remise donné par l'acheteur</span>
+            <input id="handoffCode" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="one-time-code" placeholder="6 chiffres">
+          </label>
+          <button class="btn block" type="submit">J'ai remis l'article et encaissé le paiement</button>
+        </form>
+
         <p class="alert" id="actionMessage" hidden></p>
       </section>
 
-      <aside class="card handoff">
+      <aside class="card handoff" id="handoffCard">
         <h2>Code de remise</h2>
         <p class="small muted" id="handoffHint"></p>
         <div class="qr" id="qr"></div>
         <p class="code" id="code"></p>
-        <p class="small muted">Référence : <span id="qrRef"></span></p>
+        <p class="small muted" id="handoffRefLine">Référence : <span id="qrRef"></span></p>
       </aside>
     </div>
+
+    <section class="card" id="reviewCard" hidden>
+      <h2>Votre avis sur cette vente</h2>
+      <div id="reviewExisting" hidden></div>
+      <form id="reviewForm" hidden novalidate>
+        <p class="small muted">Votre note sera visible sur la fiche publique du vendeur.</p>
+        <div class="score-row" id="scoreRow" role="radiogroup" aria-label="Note de 1 à 5"></div>
+        <label class="field">
+          <span>Commentaire (facultatif)</span>
+          <textarea id="reviewText" maxlength="400" placeholder="Exemple : article conforme, vendeur ponctuel."></textarea>
+        </label>
+        <p class="alert error" id="reviewError" hidden></p>
+        <button class="btn" type="submit">Publier mon avis</button>
+      </form>
+    </section>
 
     <section class="card order-recap">
       <h2>Récapitulatif</h2>

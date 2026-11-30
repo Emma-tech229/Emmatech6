@@ -1,4 +1,5 @@
 import BeniGo from './store.js';
+
 (function () {
   var themes = document.getElementById('themes');
 
@@ -31,8 +32,17 @@ import BeniGo from './store.js';
     if (!user) return null;
 
     document.getElementById('userName').textContent = user.name;
+    document.getElementById('userAvatar').textContent = BeniGo.initials(user.name);
     document.getElementById('userContact').textContent =
       user.email + ' - ' + user.phone + ' - membre depuis ' + BeniGo.dateLabel(user.createdAt);
+
+    var publicLink = document.getElementById('publicLink');
+    publicLink.href = 'vendeur.html?id=' + encodeURIComponent(user.id);
+
+    BeniGo.reviews(user.id).then(function (items) {
+      document.getElementById('userRating').textContent =
+        'Note reçue : ' + BeniGo.ratingLabel(BeniGo.ratingSummary(items));
+    }, function () {});
 
     renderSubscription(user);
 
@@ -41,6 +51,7 @@ import BeniGo from './store.js';
     if (!user || !results) return;
     renderListings(results[0]);
     var orders = results[1];
+    renderActivity(orders);
     renderOrders(
       document.getElementById('myPurchases'),
       orders.filter(function (o) { return o.buyerId === user.id; }),
@@ -110,6 +121,58 @@ import BeniGo from './store.js';
       a.textContent = linkText;
       container.appendChild(a);
     }
+  }
+
+  /* Activite : chaque etape qui concerne la personne devient une ligne.
+     Le compteur de nouveautes se remet a zero une fois la page consultee. */
+  function renderActivity(orders) {
+    var box = document.getElementById('activityList');
+    box.innerHTML = '';
+    var items = BeniGo.activityFor(orders, user);
+    var unseen = BeniGo.unseenActivity(orders, user);
+    var badge = document.getElementById('activityCount');
+    if (unseen) {
+      badge.textContent = unseen + (unseen > 1 ? ' nouveautés' : ' nouveauté');
+      badge.hidden = false;
+    }
+
+    if (!items.length) {
+      emptyMessage(box, 'Aucune activité pour le moment. Les commandes et les remises apparaîtront ici.');
+      BeniGo.markActivitySeen(user);
+      return;
+    }
+
+    items.slice(0, 12).forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'entry';
+
+      var main = document.createElement('div');
+      main.className = 'entry-main';
+      var text = document.createElement('div');
+      var title = document.createElement('p');
+      title.className = 'entry-title';
+      title.textContent = item.title;
+      var sub = document.createElement('p');
+      sub.className = 'entry-sub';
+      sub.textContent = item.text + ' - ' + BeniGo.dateLabel(item.at);
+      text.appendChild(title);
+      text.appendChild(sub);
+      main.appendChild(text);
+
+      var actions = document.createElement('div');
+      actions.className = 'entry-actions';
+      var link = document.createElement('a');
+      link.className = 'btn ghost';
+      link.href = item.href;
+      link.textContent = 'Ouvrir';
+      actions.appendChild(link);
+
+      row.appendChild(main);
+      row.appendChild(actions);
+      box.appendChild(row);
+    });
+
+    BeniGo.markActivitySeen(user);
   }
 
   function renderListings(mine) {

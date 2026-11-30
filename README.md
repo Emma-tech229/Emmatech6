@@ -100,15 +100,16 @@ production.
 
 | Page | Role |
 | --- | --- |
-| `index.html` | Presentation de l'application (onboarding) |
+| `index.html` | Accueil : chiffres du site, dernieres annonces, categories, parcours en 3 etapes |
 | `inscription.html` | Creation de compte |
 | `connexion.html` | Connexion email et mot de passe |
 | `annonces.html` | Fil des annonces, recherche et categories |
-| `annonce.html?id=...` | Detail d'un article, galerie, commentaires, commande |
+| `annonce.html?id=...` | Detail d'un article, galerie, commentaires, lien vers la fiche vendeur |
+| `vendeur.html?id=...` | Fiche publique d'un vendeur : annonces en ligne et avis recus |
 | `publier.html` | Depot d'une annonce avec photos |
 | `commander.html?id=...` | Commande et choix de la remise (vendeur ou livreur de l'acheteur), sans paiement |
-| `commande.html?ref=...` | Suivi de commande, code de remise et code QR |
-| `profil.html` | Compte, theme, annonces, achats et ventes |
+| `commande.html?ref=...` | Suivi, code de remise verifie par le vendeur, avis de l'acheteur |
+| `profil.html` | Compte, activite, theme, annonces, achats et ventes |
 
 `js/store.js` est la couche de donnees (seul fichier qui parle a Firebase),
 `js/firebase.js` regroupe les imports du SDK, `js/theme.js` gere les palettes.
@@ -125,6 +126,10 @@ production.
 - `orders/{ref}` : acheteur, vendeur, prix, mode de remise, code de remise,
   statut, historique. Aucune donnee de paiement n'est stockee : la plateforme
   n'encaisse rien. La reference `BG-XXXXXX` sert d'identifiant de document.
+- `reviews/{ref}` : avis d'un acheteur sur une commande terminee (note de 1 a
+  5, commentaire de 400 caracteres au maximum). L'identifiant est celui de la
+  commande : un seul avis par vente, jamais modifiable, lecture publique pour
+  alimenter la fiche vendeur.
 
 La commande est creee par l'acheteur dans une transaction : elle verifie que
 l'annonce est encore `active`, ecrit la commande avec le statut `commande` puis
@@ -134,6 +139,19 @@ confie a un livreur), seul l'acheteur la passe a `terminee` (article recu et
 paiement regle), et seuls l'acheteur et le vendeur peuvent lire la commande.
 Le mode de remise est porte par `delivery` : `vendeur` (le vendeur livre ou
 envoie son livreur) ou `acheteur` (l'acheteur envoie son propre livreur).
+
+## Code de remise et avis
+
+Le code a 6 chiffres n'est affiche qu'a l'acheteur, avec son QR code. Le vendeur
+ne le voit pas : il doit le recevoir de vive voix au moment de la remise et le
+saisir dans `commande.html` pour passer la commande a `expediee`. Sans le code,
+la remise ne peut donc pas etre validee a distance. Le code est une preuve de
+rencontre, pas un moyen de paiement : l'argent reste regle en main propre.
+
+Une fois la reception confirmee, l'acheteur note la vente (1 a 5 et un
+commentaire facultatif). L'avis est ecrit dans `reviews/{ref}`, s'affiche sur
+`vendeur.html?id=...` et sur la fiche de l'annonce. Chaque utilisateur a donc
+une fiche publique de vendeur, avec ses annonces et sa note moyenne.
 
 ## Abonnement vendeur
 
@@ -171,8 +189,9 @@ node test/store.test.mjs
 
 Les tests executent `js/store.js` contre une doublure en memoire du SDK Firebase
 ([test/mock-firebase.js](test/mock-firebase.js)) : comptes, annonces,
-commentaires, images, commande, reservation, parcours de remise et droits
-d'acces. L'envoi de photo est simule (aucun appel reseau). Les regles Firestore
+commentaires, images, commande, reservation, parcours de remise (code verifie),
+avis, activite du compte et droits d'acces. L'envoi de photo est simule (aucun
+appel reseau). Les regles Firestore
 ne sont pas evaluees par ces tests :
 c'est le role de `test/verifier-firebase.mjs`, qui interroge le vrai projet une
 fois configure.
@@ -193,6 +212,12 @@ fois configure.
 - **Renouvellement manuel de l'abonnement** : il n'y a pas encore de paiement
   en ligne. La prolongation se fait dans la console Firebase en changeant
   `abonnementJusquA` (millisecondes) dans `users/{uid}`.
+- **Notifications dans l'application seulement** : un site statique ne peut pas
+  envoyer de notification systeme (push). Les nouveautes (commande recue,
+  article remis, remise confirmee) apparaissent dans la section « Activite » du
+  profil et dans un compteur du menu, calcule a partir de l'historique des
+  commandes. Un vrai push demanderait Cloud Functions et Firebase Cloud
+  Messaging, donc l'offre payante Firebase.
 - L'unicite du numero de telephone est verifiee cote client avant l'inscription,
   sans index unique cote base : deux inscriptions simultanees avec le meme
   numero restent possibles.

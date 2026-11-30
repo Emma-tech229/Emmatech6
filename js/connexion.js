@@ -7,15 +7,27 @@ import BeniGo from './store.js';
   var resetMessage = document.getElementById('resetMessage');
   var resetEmail = document.getElementById('resetEmail');
 
-  BeniGo.me().then(function (user) {
-    if (user) window.location.replace('annonces.html');
+  var button = form.querySelector('button[type="submit"]');
+  var pressed = false;
+
+  /* La connexion ne part que d un appui volontaire sur le bouton : la touche
+     Entree et le remplissage automatique du navigateur ne connectent pas.
+     Aucune session existante ne renvoie non plus vers le fil des annonces. */
+  button.addEventListener('click', function () {
+    pressed = true;
+  });
+
+  form.addEventListener('keydown', function (event) {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    button.focus();
   });
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
     box.hidden = true;
-
-    var button = form.querySelector('button[type="submit"]');
+    if (!pressed) return;
+    pressed = false;
     button.disabled = true;
 
     BeniGo.login(
@@ -25,6 +37,7 @@ import BeniGo from './store.js';
       window.location.href = 'annonces.html';
     }, function (error) {
       button.disabled = false;
+      pressed = false;
       box.textContent = error.message;
       box.hidden = false;
     });

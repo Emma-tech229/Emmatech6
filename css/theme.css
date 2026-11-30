@@ -384,3 +384,95 @@ p { margin: 0 0 12px; }
   color: var(--muted);
   font-size: .86rem;
 }
+
+/* --- Mouvement discret commun a tout le site ---
+   Trois animations seulement : l entree des cartes, le point de veille et
+   la derive tres lente du bandeau. Elles s arretent pour qui a demande moins
+   d animation dans son telephone. */
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .4; transform: scale(.72); }
+}
+@keyframes headerDrift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.site-header {
+  background: linear-gradient(115deg, var(--accent), var(--accent-dark) 48%, var(--accent));
+  background-size: 190% 190%;
+  animation: headerDrift 26s ease-in-out infinite;
+}
+
+.reveal { animation: riseIn .34s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header { animation: none; }
+  .reveal { animation: none; }
+  .dot { animation: none; }
+}
+
+/* Point de veille : petit rond qui respire, sans image ni icone. */
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 1px;
+  animation: pulseDot 1.9s ease-in-out infinite;
+}
+
+/* Pastille de compte : initiales sur degrade, comme une fiche de boutique. */
+.avatar {
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-weight: 700;
+  letter-spacing: .5px;
+  color: var(--accent-ink);
+  background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+  box-shadow: var(--shadow);
+}
+.avatar.lg { width: 74px; height: 74px; font-size: 1.35rem; }
+
+/* Entree de menu : libelle, compteur de nouveautes, puis phrase d aide. */
+.menu-body a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+.menu-item-label { flex: 1 1 auto; }
+.menu-item-hint { flex: 1 1 100%; }
+.menu-count {
+  flex: 0 0 auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: .72rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* Bouton principal : ombre douce et reflet interne tres leger. */
+.btn {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 6px 16px rgba(13, 122, 79, .16);
+}
+.btn.ghost { box-shadow: none; }
+.btn:hover { text-decoration: none; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

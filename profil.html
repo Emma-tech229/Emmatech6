@@ -31,11 +31,27 @@
 
 <main class="wrap profile">
   <section class="card account">
-    <div>
-      <h1 id="userName"></h1>
-      <p class="muted small" id="userContact"></p>
+    <div class="row">
+      <span class="avatar lg" id="userAvatar"></span>
+      <div>
+        <h1 id="userName"></h1>
+        <p class="muted small" id="userContact"></p>
+        <p class="small" id="userRating"></p>
+      </div>
     </div>
-    <button class="btn ghost" id="logoutBtn" type="button">Se déconnecter</button>
+    <div class="row">
+      <a class="btn ghost" id="publicLink" href="#">Ma fiche publique</a>
+      <button class="btn ghost" id="logoutBtn" type="button">Se déconnecter</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="spread">
+      <h2>Activité</h2>
+      <span class="badge" id="activityCount" hidden></span>
+    </div>
+    <p class="small muted">Commandes reçues, articles remis et remises confirmées.</p>
+    <div id="activityList"></div>
   </section>
 
   <section class="card">

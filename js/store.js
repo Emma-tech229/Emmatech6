@@ -42,11 +42,22 @@ export const STATUS_LABELS = {
 export const CATEGORY_LABELS = {
   Tout: 'Tout',
   Telephones: 'Téléphones',
-  Informatique: 'Informatique',
-  Maison: 'Maison',
+  Accessoires: 'Accessoires',
+  SacsChaussures: 'Sacs et chaussures',
   Vetements: 'Vêtements',
   Vehicules: 'Véhicules',
-  Autres: 'Autres'
+  Autres: 'Autres',
+  /* Anciennes categories enregistrees avant le changement : leurs annonces
+     restent affichees sous le nouveau libelle. */
+  Maison: 'Accessoires',
+  Informatique: 'Sacs et chaussures'
+};
+
+/* Une annonce enregistree avec l ancienne valeur reste trouvee par le filtre
+   de la nouvelle categorie : aucune annonce ne disparait du fil. */
+const LEGACY_CATEGORIES = {
+  Accessoires: ['Accessoires', 'Maison'],
+  SacsChaussures: ['SacsChaussures', 'Informatique']
 };
 
 export const CONDITION_LABELS = {
@@ -114,6 +125,75 @@ export function escapeHtml(text) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+/* --- elements d interface partages --- */
+
+export function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  const first = parts[0].charAt(0);
+  const last = parts.length > 1 ? parts[parts.length - 1].charAt(0) : '';
+  return (first + last).toUpperCase();
+}
+
+export function ratingLabel(summary) {
+  if (!summary || !summary.count) return 'Aucun avis';
+  const average = String(summary.average).replace('.', ',');
+  return average + '/5 (' + summary.count + ' avis)';
+}
+
+/* Carte commune au fil d annonces, a l accueil et a la fiche vendeur :
+   vignette, titre, prix et deux reperes. Un seul rendu pour tout le site. */
+export function listingCard(listing, options) {
+  const showSeller = !options || options.seller !== false;
+  const article = document.createElement('article');
+  article.className = 'listing';
+
+  const link = document.createElement('a');
+  link.href = 'annonce.html?id=' + encodeURIComponent(listing.id);
+
+  const thumb = document.createElement('div');
+  thumb.className = 'listing-thumb';
+  if (listing.images && listing.images[0]) {
+    const img = document.createElement('img');
+    img.src = listing.images[0];
+    img.alt = listing.title;
+    img.loading = 'lazy';
+    thumb.appendChild(img);
+  } else {
+    thumb.textContent = 'Sans photo';
+  }
+
+  const body = document.createElement('div');
+  body.className = 'listing-body';
+
+  const title = document.createElement('div');
+  title.className = 'listing-title';
+  title.textContent = listing.title;
+
+  const price = document.createElement('div');
+  price.className = 'listing-price';
+  price.textContent = money(listing.price);
+
+  const meta = document.createElement('div');
+  meta.className = 'listing-meta';
+  const place = document.createElement('span');
+  place.textContent = listing.place || 'Bénin';
+  meta.appendChild(place);
+  if (showSeller) {
+    const seller = document.createElement('span');
+    seller.textContent = listing.sellerName;
+    meta.appendChild(seller);
+  }
+
+  body.appendChild(title);
+  body.appendChild(price);
+  body.appendChild(meta);
+  link.appendChild(thumb);
+  link.appendChild(body);
+  article.appendChild(link);
+  return article;
 }
 
 function normalizePhone(phone) {
@@ -366,7 +446,10 @@ export async function listings(filters) {
   let items = snapshot.docs.map(listingFromDoc);
   const q = String((filters && filters.q) || '').trim().toLowerCase();
   const category = filters && filters.category;
-  if (category && category !== 'Tout') items = items.filter((item) => item.category === category);
+  if (category && category !== 'Tout') {
+    const accepted = LEGACY_CATEGORIES[category] || [category];
+    items = items.filter((item) => accepted.indexOf(item.category) !== -1);
+  }
   if (q) {
     items = items.filter((item) =>
       (item.title + ' ' + item.description + ' ' + item.category).toLowerCase().includes(q));
@@ -624,7 +707,7 @@ export async function orders() {
   return sortByDate(snapshot.docs.map(orderFromDoc), 'createdAt', 'desc');
 }
 
-async function transition(ref, next) {
+async function transition(ref, next, code) {
   assertConfigured();
   const user = await me();
   if (!user) throw new Error('Connectez-vous.');
@@ -638,6 +721,13 @@ async function transition(ref, next) {
     if (next === 'expediee') {
       if (data.sellerId !== user.id) throw new Error('Seul le vendeur peut marquer la remise.');
       if (data.status !== 'commande') throw new Error('Cette commande ne peut plus être expédiée.');
+      /* Le code affiche par l acheteur doit etre saisi par le vendeur avant
+         de valider la remise : sans la rencontre, il n a pas le code. */
+      const given = String(code || '').replace(/\D/g, '');
+      if (!given) throw new Error("Demandez le code de remise à l'acheteur, puis saisissez-le.");
+      if (given !== data.code) {
+        throw new Error('Ce code ne correspond pas à la commande. Vérifiez avec l\'acheteur avant de valider.');
+      }
     } else {
       if (data.buyerId !== user.id) throw new Error('Seul l\'acheteur peut confirmer la réception.');
       if (data.status === 'terminee') throw new Error('Réception déjà confirmée.');
@@ -649,12 +739,186 @@ async function transition(ref, next) {
   });
 }
 
-export function shipOrder(ref) {
-  return transition(ref, 'expediee');
+export function shipOrder(ref, code) {
+  return transition(ref, 'expediee', code);
 }
 
 export function confirmReception(ref) {
   return transition(ref, 'terminee');
+}
+
+/* --- avis des acheteurs ---
+   Un avis par commande, ecrit par l acheteur une fois la reception confirmee.
+   L identifiant du document est la reference de commande : la regle Firestore
+   interdit toute modification, donc un avis ne peut pas etre reecrit. */
+
+function reviewFromDoc(snapshot) {
+  const data = snapshot.data();
+  return {
+    id: snapshot.id,
+    orderRef: data.orderRef || snapshot.id,
+    sellerId: data.sellerId,
+    sellerName: data.sellerName || 'Vendeur',
+    buyerId: data.buyerId,
+    buyerName: data.buyerName || 'Acheteur',
+    listingTitle: data.listingTitle || '',
+    rating: Number(data.rating) || 0,
+    text: data.text || '',
+    createdAt: data.createdAt || 0
+  };
+}
+
+export async function addReview(data) {
+  assertConfigured();
+  const user = await me();
+  if (!user) throw new Error('Connectez-vous pour laisser un avis.');
+
+  const ref = String((data && data.orderRef) || '').trim();
+  const rating = Math.round(Number(data && data.rating));
+  const text = String((data && data.text) || '').trim();
+  if (!ref) throw new Error('Commande introuvable.');
+  if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
+    throw new Error('Choisissez une note de 1 à 5.');
+  }
+  if (text.length > 400) throw new Error('Votre avis est trop long (400 caractères maximum).');
+
+  const snapshot = await getDoc(doc(db, 'orders', ref));
+  if (!snapshot.exists()) throw new Error('Commande introuvable.');
+  const target = orderFromDoc(snapshot);
+  if (target.buyerId !== user.id) throw new Error("Seul l'acheteur peut noter cette vente.");
+  if (target.status !== 'terminee') {
+    throw new Error("Confirmez d'abord la réception de l'article.");
+  }
+
+  const already = await getDoc(doc(db, 'reviews', ref));
+  if (already.exists()) throw new Error('Vous avez déjà noté cette commande.');
+
+  const record = {
+    orderRef: ref,
+    sellerId: target.sellerId,
+    sellerName: target.sellerName,
+    buyerId: user.id,
+    buyerName: user.name,
+    listingTitle: target.listingTitle,
+    rating: rating,
+    text: text,
+    createdAt: Date.now()
+  };
+  await setDoc(doc(db, 'reviews', ref), record);
+  return { id: ref, ...record };
+}
+
+export async function reviewForOrder(ref) {
+  assertConfigured();
+  if (!ref) return null;
+  const snapshot = await getDoc(doc(db, 'reviews', ref));
+  if (!snapshot.exists()) return null;
+  return reviewFromDoc(snapshot);
+}
+
+export async function reviews(sellerId) {
+  assertConfigured();
+  if (!sellerId) return [];
+  const snapshot = await getDocs(query(collection(db, 'reviews'), where('sellerId', '==', sellerId)));
+  return sortByDate(snapshot.docs.map(reviewFromDoc), 'createdAt', 'desc');
+}
+
+export function ratingSummary(items) {
+  const list = items || [];
+  if (!list.length) return { count: 0, average: 0 };
+  const total = list.reduce((sum, item) => sum + (Number(item.rating) || 0), 0);
+  return { count: list.length, average: Math.round((total / list.length) * 10) / 10 };
+}
+
+/* --- fiche publique d un vendeur --- */
+
+export async function seller(id) {
+  assertConfigured();
+  if (!id) return null;
+  const snapshot = await getDoc(doc(db, 'users', id));
+  if (!snapshot.exists()) return null;
+  const data = snapshot.data();
+  return {
+    id: id,
+    name: data.name || 'Vendeur',
+    phone: data.phone || '',
+    createdAt: data.createdAt || 0
+  };
+}
+
+export async function sellerListings(id) {
+  assertConfigured();
+  if (!id) return [];
+  const snapshot = await getDocs(query(collection(db, 'listings'), where('sellerId', '==', id)));
+  const items = snapshot.docs.map(listingFromDoc).filter((item) => item.status !== 'retiree');
+  return sortByDate(items, 'createdAt', 'desc');
+}
+
+/* --- activite du compte (notifications dans l application) ---
+   Chaque etape de commande devient une ligne d activite pour la personne
+   concernee. La date de derniere consultation est gardee sur l appareil :
+   sans serveur, c est la seule facon de compter les nouveautes. */
+
+const ACTIVITY_KEY = 'benigo.activity.';
+
+export function activityFor(orders, user) {
+  if (!user) return [];
+  const items = [];
+  (orders || []).forEach(function (order) {
+    (order.history || []).forEach(function (entry) {
+      if (entry.status === 'commande' && order.sellerId === user.id) {
+        items.push({
+          key: order.ref + '-commande',
+          at: entry.at || order.createdAt,
+          title: 'Nouvelle commande',
+          text: order.buyerName + ' a commandé « ' + order.listingTitle + ' ».',
+          href: 'commande.html?ref=' + encodeURIComponent(order.ref)
+        });
+      }
+      if (entry.status === 'expediee' && order.buyerId === user.id) {
+        items.push({
+          key: order.ref + '-expediee',
+          at: entry.at,
+          title: 'Article remis ou expédié',
+          text: order.sellerName + ' a marqué « ' + order.listingTitle + ' » comme remis. Vérifiez l\'article avant de payer.',
+          href: 'commande.html?ref=' + encodeURIComponent(order.ref)
+        });
+      }
+      if (entry.status === 'terminee') {
+        items.push({
+          key: order.ref + '-terminee',
+          at: entry.at,
+          title: 'Remise terminée',
+          text: order.listingTitle + (order.buyerId === user.id
+            ? ' : vous pouvez maintenant noter le vendeur.'
+            : ' : ' + order.buyerName + ' a confirmé la réception et le paiement.'),
+          href: 'commande.html?ref=' + encodeURIComponent(order.ref)
+        });
+      }
+    });
+  });
+  return items.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+}
+
+export function lastSeenActivity(userId) {
+  try {
+    return Number(window.localStorage.getItem(ACTIVITY_KEY + userId)) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+export function unseenActivity(orders, user) {
+  if (!user) return 0;
+  const last = lastSeenActivity(user.id);
+  return activityFor(orders, user).filter(function (item) { return (item.at || 0) > last; }).length;
+}
+
+export function markActivitySeen(user) {
+  if (!user) return;
+  try {
+    window.localStorage.setItem(ACTIVITY_KEY + user.id, String(Date.now()));
+  } catch (e) {}
 }
 
 /* --- bandeau de configuration --- */
@@ -711,7 +975,19 @@ const BeniGo = {
   confirmReception,
   money,
   dateLabel,
-  escapeHtml
+  escapeHtml,
+  initials,
+  ratingLabel,
+  listingCard,
+  addReview,
+  reviewForOrder,
+  reviews,
+  ratingSummary,
+  seller,
+  sellerListings,
+  activityFor,
+  unseenActivity,
+  markActivitySeen
 };
 
 if (typeof window !== 'undefined') window.BeniGo = BeniGo;

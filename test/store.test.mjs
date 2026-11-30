@@ -137,7 +137,10 @@ ok('publication annonce', listing.id && listing.sellerName === 'Awa Dossou');
 
 const feed = await BeniGo.listings({ q: 'samsung' });
 ok('annonce visible dans le fil', feed.length === 1 && feed[0].price === 45000);
-ok('filtre par categorie', (await BeniGo.listings({ category: 'Maison' })).length === 0);
+ok('filtre par categorie', (await BeniGo.listings({ category: 'SacsChaussures' })).length === 0);
+ok('ancienne categorie encore filtree', (await BeniGo.listings({ category: 'Maison' })).length === 0);
+ok('libelle des anciennes categories', BeniGo.categoryLabel('Maison') === 'Accessoires'
+  && BeniGo.categoryLabel('Informatique') === 'Sacs et chaussures');
 ok('recherche sans resultat', (await BeniGo.listings({ q: 'velo' })).length === 0);
 ok('detail annonce', (await BeniGo.listing(listing.id)).title === 'Samsung A24 128 Go');
 
@@ -236,7 +239,7 @@ await rejects(
   () => BeniGo.createOrder({ listingId: listing.id, delivery: 'acheteur' }),
   'déjà réservé'
 );
-await rejects('acheteur ne peut pas marquer la remise', () => BeniGo.shipOrder(order.ref), 'vendeur');
+await rejects('acheteur ne peut pas marquer la remise', () => BeniGo.shipOrder(order.ref, order.code), 'vendeur');
 
 const buyerOrders = await BeniGo.orders();
 ok('achat visible cote acheteur', buyerOrders.length === 1 && buyerOrders[0].buyerName === 'Koffi Jean');
@@ -245,15 +248,45 @@ await BeniGo.login('awa@benigo.bj', 'secret1');
 const sellerOrders = await BeniGo.orders();
 ok('vente visible cote vendeur', sellerOrders.length === 1 && sellerOrders[0].sellerName === 'Awa Dossou');
 await rejects('vendeur ne peut pas confirmer', () => BeniGo.confirmReception(order.ref), 'acheteur');
-const shipped = await BeniGo.shipOrder(order.ref);
-ok('vendeur declare la remise', shipped.status === 'expediee');
-await rejects('remise deux fois refusee', () => BeniGo.shipOrder(order.ref),   'plus être expédiée');
+
+/* La remise exige le code affiche par l acheteur : le vendeur doit le saisir. */
+await rejects('remise sans code refusee', () => BeniGo.shipOrder(order.ref), 'code de remise');
+await rejects(
+  'code errone refuse',
+  () => BeniGo.shipOrder(order.ref, order.code === '000000' ? '111111' : '000000'),
+  'ne correspond pas'
+);
+const shipped = await BeniGo.shipOrder(order.ref, order.code);
+ok('vendeur declare la remise avec le code', shipped.status === 'expediee');
+await rejects('remise deux fois refusee', () => BeniGo.shipOrder(order.ref, order.code), 'plus être expédiée');
 
 await BeniGo.login('koffi@benigo.bj', 'secret2');
+await rejects(
+  'avis refuse avant reception',
+  () => BeniGo.addReview({ orderRef: order.ref, rating: 5 }),
+  'réception'
+);
 const done = await BeniGo.confirmReception(order.ref);
 ok('acheteur confirme la remise', done.status === 'terminee');
 ok('historique de la commande', done.history.length === 3, JSON.stringify(done.history));
 await rejects('double confirmation refusee', () => BeniGo.confirmReception(order.ref), 'déjà confirmée');
+
+/* Avis : un seul par commande terminee, ecrit par l acheteur. */
+await rejects('note hors bornes refusee', () => BeniGo.addReview({ orderRef: order.ref, rating: 6 }), 'note');
+const avis = await BeniGo.addReview({
+  orderRef: order.ref,
+  rating: 5,
+  text: 'Article conforme, vendeur ponctuel.'
+});
+ok('avis enregistre', avis.sellerId === sellerId && avis.rating === 5 && avis.buyerId === acheteur.id);
+ok(
+  'avis lu par commande',
+  (await BeniGo.reviewForOrder(order.ref)).text === 'Article conforme, vendeur ponctuel.'
+);
+const avisVendeur = await BeniGo.reviews(sellerId);
+ok('avis visible sur la fiche vendeur', avisVendeur.length === 1 && avisVendeur[0].buyerName === 'Koffi Jean');
+ok('note moyenne calculee', BeniGo.ratingLabel(BeniGo.ratingSummary(avisVendeur)) === '5/5 (1 avis)');
+await rejects('second avis refuse', () => BeniGo.addReview({ orderRef: order.ref, rating: 4 }), 'déjà noté');
 
 /* Un tiers ne doit pas acceder a la commande. */
 await BeniGo.logout();
@@ -270,8 +303,25 @@ ok('annonce retiree du fil', (await BeniGo.listings()).length === 0);
 ok('annonce retiree inaccessible', (await BeniGo.listing(listing.id)) === null);
 ok('mes annonces masquent les annonces retirees', (await BeniGo.myListings()).length === 0);
 
+/* Activite du compte : le vendeur voit la commande recue, l acheteur la
+   remise. Les avis et le compte courant ne portent que ces deux personnes. */
+const activiteVendeur = BeniGo.activityFor([done], { id: sellerId });
+ok(
+  'activite vendeur : commande recue',
+  activiteVendeur.length === 2 && activiteVendeur.some((i) => i.title === 'Nouvelle commande'),
+  JSON.stringify(activiteVendeur.map((i) => i.title))
+);
+const activiteAcheteur = BeniGo.activityFor([done], { id: acheteur.id });
+ok(
+  'activite acheteur : article remis',
+  activiteAcheteur.length === 2 && activiteAcheteur.some((i) => i.title === 'Article remis ou expédié'),
+  JSON.stringify(activiteAcheteur.map((i) => i.title))
+);
+ok('activite vide sans compte', BeniGo.activityFor([done], null).length === 0);
+
 /* Presentation */
 ok('montant formate', BeniGo.money(45000) === '45 000 FCFA');
+ok('initiales du compte', BeniGo.initials('Awa Dossou') === 'AD');
 ok('date formatee', /\d{2}/.test(BeniGo.dateLabel(Date.now())));
 ok('echappement html', BeniGo.escapeHtml('<b>"x"</b>') === '&lt;b&gt;&quot;x&quot;&lt;/b&gt;');
 

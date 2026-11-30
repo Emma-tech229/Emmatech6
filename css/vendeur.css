@@ -1,0 +1,31 @@
+/* Fiche publique d un vendeur : en-tete de boutique, ses annonces, ses avis.
+   Aucune image ni icone : les initiales servent de pastille. */
+
+.seller { padding-top: 26px; padding-bottom: 40px; max-width: 1000px; display: grid; gap: 18px; }
+.seller h2 { font-size: 1.05rem; }
+
+.seller-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 20px;
+}
+.seller-id { flex: 1 1 220px; min-width: 0; }
+.seller-id h1 { font-size: 1.35rem; margin-bottom: 3px; }
+.seller-id p { margin-bottom: 3px; }
+.seller-head #sellerRating { color: var(--accent); font-weight: 600; }
+.seller-head #sellerPhone { margin-left: auto; }
+
+.seller-listings h2 { margin-bottom: 12px; }
+.seller-reviews { margin-top: 0; }
+
+.review { padding: 12px 0; border-top: 1px solid var(--border); }
+.review:first-child { border-top: 0; padding-top: 2px; }
+.review p { margin-bottom: 4px; }
+.review .badge { text-transform: none; letter-spacing: 0; }
+
+@media (max-width: 560px) {
+  .seller-head { gap: 12px; }
+  .seller-head #sellerPhone { margin-left: 0; width: 100%; }
+}

@@ -47,6 +47,43 @@
 .actions { display: grid; gap: 8px; }
 .actions .btn { width: 100%; }
 
+/* Code de remise saisi par le vendeur avant de valider la remise. */
+.handoff-form { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.handoff-form .field input {
+  font-size: 1.25rem;
+  letter-spacing: 6px;
+  text-align: center;
+}
+
+/* Note de 1 a 5 : cinq pastilles cliquables, sans icone. */
+.score-row { display: flex; gap: 8px; margin: 8px 0 14px; }
+.score-option { position: relative; cursor: pointer; }
+.score-option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.score-option span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-weight: 700;
+  color: var(--muted);
+}
+.score-option input:checked + span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.score-option input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
 .handoff { text-align: center; }
 .qr {
   display: inline-flex;
@@ -71,6 +108,8 @@
 }
 
 .order-recap { margin-top: 18px; }
+#reviewCard { margin-top: 18px; }
+#reviewCard #reviewExisting { margin-bottom: 12px; }
 .recap-row {
   display: flex;
   justify-content: space-between;

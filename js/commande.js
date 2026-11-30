@@ -1,4 +1,5 @@
 import BeniGo from './store.js';
+
 (function () {
   var params = new URLSearchParams(window.location.search);
   var ref = params.get('ref') || '';
@@ -24,6 +25,7 @@ import BeniGo from './store.js';
       return;
     }
     render();
+    renderReview();
   }).catch(function (error) {
     errorBox.textContent = error.message;
     errorBox.hidden = false;
@@ -48,24 +50,35 @@ import BeniGo from './store.js';
     document.getElementById('deliveryMode').textContent = deliveryMode;
     document.getElementById('amount').textContent = BeniGo.money(order.price);
 
-    document.getElementById('code').textContent = order.code;
-    document.getElementById('qrRef').textContent = order.ref;
-
+    /* Le code de remise est la preuve que l acheteur et le vendeur se sont
+       bien rencontres : il n est affiche qu a l acheteur. Le vendeur doit le
+       recevoir de vive voix et le saisir pour valider la remise. */
     var qrBox = document.getElementById('qr');
-    if (window.QRCode) {
-      new QRCode(qrBox, {
-        text: 'BENIGO|' + order.ref + '|' + order.code,
-        width: 168,
-        height: 168,
-        correctLevel: QRCode.CorrectLevel.M
-      });
+    var codeLine = document.getElementById('code');
+    var refLine = document.getElementById('handoffRefLine');
+
+    if (isSeller) {
+      qrBox.hidden = true;
+      codeLine.hidden = true;
+      refLine.hidden = true;
     } else {
-      qrBox.textContent = 'Code QR indisponible';
+      document.getElementById('code').textContent = order.code;
+      document.getElementById('qrRef').textContent = order.ref;
+      if (window.QRCode) {
+        new QRCode(qrBox, {
+          text: 'BENIGO|' + order.ref + '|' + order.code,
+          width: 168,
+          height: 168,
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        qrBox.textContent = 'Code QR indisponible';
+      }
     }
 
     document.getElementById('handoffHint').textContent = isBuyer
-      ? 'Présentez ce code à la remise et réglez le montant au même moment, en espèces ou par mobile money.'
-      : 'Vérifiez le code, encaissez le montant, puis marquez le colis comme remis. Ne communiquez pas le code avant la remise.';
+      ? "Présentez ce code à la remise et réglez le montant au même moment, en espèces ou par mobile money."
+      : "Demandez le code à l'acheteur au moment de la remise, saisissez-le ci-contre, puis validez. Ne remettez pas l'article avant d'avoir encaissé le montant.";
 
     var steps = [
       { key: 'commande', label: 'Commande enregistrée, article réservé', who: 'acheteur' },
@@ -105,7 +118,18 @@ import BeniGo from './store.js';
 
     var actions = document.getElementById('actions');
     var message = document.getElementById('actionMessage');
+    var codeForm = document.getElementById('codeForm');
+    var codeInput = document.getElementById('handoffCode');
+    var pending = false;
     actions.innerHTML = '';
+    message.hidden = true;
+    codeForm.hidden = true;
+
+    function showError(text) {
+      message.textContent = text;
+      message.className = 'alert error';
+      message.hidden = false;
+    }
 
     function act(run, label, confirmText) {
       var button = document.createElement('button');
@@ -119,23 +143,33 @@ import BeniGo from './store.js';
           window.location.reload();
         }, function (error) {
           button.disabled = false;
-          message.textContent = error.message;
-          message.className = 'alert error';
-          message.hidden = false;
+          showError(error.message);
         });
       });
       actions.appendChild(button);
     }
 
+    /* Vendeur : il saisit le code affiche par l acheteur avant de valider. */
     if (isSeller && order.status === 'commande') {
-      act(
-        function () { return BeniGo.shipOrder(order.ref); },
-        "J'ai remis le colis et encaissé le paiement",
-        "Confirmez-vous avoir remis l'article et encaissé le montant ?"
-      );
+      codeForm.hidden = false;
+      codeInput.value = '';
+      pending = true;
+      codeForm.onsubmit = function (event) {
+        event.preventDefault();
+        message.hidden = true;
+        var button = codeForm.querySelector('button[type="submit"]');
+        button.disabled = true;
+        BeniGo.shipOrder(order.ref, codeInput.value).then(function () {
+          window.location.reload();
+        }, function (error) {
+          button.disabled = false;
+          showError(error.message);
+        });
+      };
     }
 
     if (isBuyer && order.status !== 'terminee') {
+      pending = true;
       act(
         function () { return BeniGo.confirmReception(order.ref); },
         "J'ai reçu l'article et j'ai payé",
@@ -144,19 +178,106 @@ import BeniGo from './store.js';
     }
 
     if (order.status === 'terminee') {
+      pending = true;
       var done = document.createElement('p');
       done.className = 'alert';
-      done.textContent = "Commande terminée. Le paiement a été réglé à la remise. Vous pouvez laisser un commentaire sur l'annonce.";
+      done.textContent = isBuyer
+        ? 'Commande terminée. Vous pouvez maintenant noter le vendeur ci-dessous.'
+        : "Commande terminée. L'acheteur peut laisser un avis sur votre fiche.";
       actions.appendChild(done);
     }
 
-    if (!actions.children.length) {
+    if (!pending) {
       var info = document.createElement('p');
       info.className = 'small muted';
       info.textContent = isBuyer
-        ? 'Le vendeur prépare le colis. Le bouton de confirmation apparaîtra ici.'
+        ? 'Le vendeur prépare la remise. Le bouton de confirmation apparaîtra ici.'
         : "L'acheteur confirmera la réception depuis son compte.";
       actions.appendChild(info);
     }
   }
+
+  /* Avis : un seul par commande, ecrit par l acheteur apres reception. */
+  var reviewForm = document.getElementById('reviewForm');
+  var reviewError = document.getElementById('reviewError');
+
+  function buildScore() {
+    var row = document.getElementById('scoreRow');
+    if (row.children.length) return;
+    for (var i = 1; i <= 5; i += 1) {
+      var label = document.createElement('label');
+      label.className = 'score-option';
+      var input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'score';
+      input.value = String(i);
+      var text = document.createElement('span');
+      text.textContent = String(i);
+      label.appendChild(input);
+      label.appendChild(text);
+      row.appendChild(label);
+    }
+  }
+
+  function showExisting(review) {
+    var box = document.getElementById('reviewExisting');
+    box.innerHTML = '';
+    box.className = 'alert';
+    box.hidden = false;
+
+    var first = document.createElement('p');
+    first.className = 'small';
+    first.textContent = 'Vous avez noté cette vente ' + review.rating + '/5 le ' +
+      BeniGo.dateLabel(review.createdAt) + '.';
+    box.appendChild(first);
+
+    if (review.text) {
+      var second = document.createElement('p');
+      second.className = 'small muted';
+      second.textContent = '« ' + review.text + ' »';
+      box.appendChild(second);
+    }
+  }
+
+  function renderReview() {
+    if (order.buyerId !== user.id || order.status !== 'terminee') return;
+    var card = document.getElementById('reviewCard');
+    card.hidden = false;
+    reviewForm.hidden = false;
+
+    BeniGo.reviewForOrder(order.ref).then(function (review) {
+      if (!review) {
+        buildScore();
+        return;
+      }
+      reviewForm.hidden = true;
+      showExisting(review);
+    }, function () {
+      buildScore();
+    });
+  }
+
+  reviewForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    reviewError.hidden = true;
+    var picked = reviewForm.querySelector('input[name="score"]:checked');
+    if (!picked) {
+      reviewError.textContent = 'Choisissez une note de 1 à 5.';
+      reviewError.hidden = false;
+      return;
+    }
+    var button = reviewForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    BeniGo.addReview({
+      orderRef: order.ref,
+      rating: Number(picked.value),
+      text: document.getElementById('reviewText').value
+    }).then(function () {
+      window.location.reload();
+    }, function (error) {
+      button.disabled = false;
+      reviewError.textContent = error.message;
+      reviewError.hidden = false;
+    });
+  });
 })();

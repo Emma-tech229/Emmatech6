@@ -38,6 +38,20 @@ import BeniGo from './store.js';
       ' - publiée le ' + BeniGo.dateLabel(listing.createdAt) + ' par ' + listing.sellerName;
     document.getElementById('description').textContent = listing.description || 'Aucune description fournie.';
 
+    /* Fiche publique du vendeur et note moyenne : ce que les acheteurs
+       ont dit de lui, meme quand on ne le connait pas encore. */
+    document.getElementById('sellerAvatar').textContent = BeniGo.initials(listing.sellerName);
+    var sellerLink = document.getElementById('sellerLink');
+    sellerLink.href = 'vendeur.html?id=' + encodeURIComponent(listing.sellerId);
+    sellerLink.textContent = 'Voir la fiche de ' + listing.sellerName;
+    document.getElementById('sellerBox').hidden = false;
+    BeniGo.reviews(listing.sellerId).then(function (items) {
+      document.getElementById('sellerRating').textContent =
+        'Vendeur : ' + BeniGo.ratingLabel(BeniGo.ratingSummary(items));
+    }, function () {
+      document.getElementById('sellerRating').textContent = 'Avis indisponibles pour le moment.';
+    });
+
     var main = document.getElementById('galleryMain');
     var thumbs = document.getElementById('galleryThumbs');
 
