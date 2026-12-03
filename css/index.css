@@ -27,6 +27,8 @@
 .badge-live .dot { margin: 0; }
 
 .hero-actions { margin-top: 18px; }
+.hero-browse { margin: 10px 0 0; }
+.hero-browse a { text-decoration: underline; }
 
 /* Trois chiffres lus dans les annonces, sans serveur dedie. */
 .hero-stats {
