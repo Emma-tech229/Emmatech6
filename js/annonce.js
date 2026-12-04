@@ -100,9 +100,19 @@ import BeniGo from './store.js';
     } else if (user.id === listing.sellerId) {
       buyBtn.hidden = true;
       sellerNote.hidden = false;
+    } else if (listing.status === 'vendue') {
+      buyBtn.hidden = true;
+      reservedNote.hidden = false;
+      reservedNote.textContent = 'Cet article a été vendu. Parcourez les autres annonces du vendeur.';
     } else if (listing.status !== 'active') {
       buyBtn.hidden = true;
       reservedNote.hidden = false;
+      reservedNote.textContent = BeniGo.reservationExpired(listing)
+        ? "La réservation a expiré : l'article sera de nouveau proposé au vendeur."
+        : listing.reservedAt
+          ? "Cet article est réservé par un acheteur jusqu'au " +
+            BeniGo.dateLabel(BeniGo.reservationUntil(listing)) + '.'
+          : "Cet article est déjà réservé par un acheteur.";
     } else {
       buyBtn.addEventListener('click', function () {
         window.location.href = 'commander.html?id=' + encodeURIComponent(listing.id);

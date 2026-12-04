@@ -37,6 +37,7 @@ fs.writeFileSync(path.join(build, 'images-config.js'), [
 
 const module = await import(pathToFileURL(path.join(build, 'store.js')).href);
 const BeniGo = module.default;
+const fb = await import(pathToFileURL(path.join(build, 'firebase.js')).href);
 
 let failures = 0;
 function ok(label, condition, detail) {
@@ -241,12 +242,97 @@ await rejects(
 );
 await rejects('acheteur ne peut pas marquer la remise', () => BeniGo.shipOrder(order.ref, order.code), 'vendeur');
 
+/* Reservation : l annonce porte l acheteur et la date, ce qui permet
+   l annulation et l expiration sans tache planifiee. */
+const reservee = await BeniGo.listing(listing.id);
+ok('reservation identifiee par l acheteur', reservee.reservedBy === acheteur.id, reservee.reservedBy);
+ok('reservation datee', reservee.reservedAt > 0, String(reservee.reservedAt));
+ok('duree de reservation de sept jours', BeniGo.RESERVATION_DAYS === 7, String(BeniGo.RESERVATION_DAYS));
+ok(
+  'reservation recente non expiree',
+  !BeniGo.reservationExpired({ status: 'reservee', reservedAt: Date.now() })
+);
+ok(
+  'reservation ancienne expiree',
+  BeniGo.reservationExpired({
+    status: 'reservee',
+    reservedAt: Date.now() - (BeniGo.RESERVATION_DAYS + 1) * jour
+  })
+);
+ok(
+  'annonce active jamais expiree',
+  !BeniGo.reservationExpired({ status: 'active', reservedAt: Date.now() - 30 * jour })
+);
+
+/* Annulation par l acheteur : une seconde annonce evite de casser la
+   commande principale, qui doit aller jusqu a la vente. */
+await BeniGo.login('awa@benigo.bj', 'secret1');
+const listing2 = await BeniGo.addListing({
+  title: 'Casque Bluetooth JBL',
+  price: 12000,
+  category: 'Accessoires',
+  condition: 'Bon etat',
+  place: 'Cadjèhoun, Cotonou',
+  description: 'Avec sa boite',
+  images: ['https://storage.test/listings/b/1.jpg']
+});
+await BeniGo.login('koffi@benigo.bj', 'secret2');
+const order2 = await BeniGo.createOrder({ listingId: listing2.id, delivery: 'acheteur' });
+ok('seconde annonce reservee', (await BeniGo.listing(listing2.id)).reservedBy === acheteur.id);
+
+await BeniGo.login('awa@benigo.bj', 'secret1');
+await rejects('vendeur ne peut pas annuler la commande', () => BeniGo.cancelOrder(order2.ref), 'acheteur');
+await BeniGo.login('koffi@benigo.bj', 'secret2');
+const canceled = await BeniGo.cancelOrder(order2.ref);
+ok('annulation par l acheteur', canceled.status === 'annulee', canceled.status);
+ok(
+  'historique de l annulation',
+  canceled.history[canceled.history.length - 1].status === 'annulee'
+);
+ok('annonce remise en ligne apres annulation', (await BeniGo.listing(listing2.id)).status === 'active');
+ok(
+  'annonce annulee de nouveau dans le fil',
+  (await BeniGo.listings()).some((item) => item.id === listing2.id)
+);
+await rejects('annulation double refusee', () => BeniGo.cancelOrder(order2.ref), 'déjà annulée');
+ok(
+  'annulation visible dans l activite du vendeur',
+  BeniGo.activityFor([canceled], { id: canceled.sellerId }).some((i) => i.title === 'Commande annulée')
+);
+ok(
+  'annulation absente de l activite de l acheteur',
+  !BeniGo.activityFor([canceled], { id: canceled.buyerId }).some((i) => i.title === 'Commande annulée')
+);
+
+/* Expiration paresseuse : le delai est porte par reservedAt. La date est
+   reculee dans la doublure, comme le ferait le temps reel. */
+const order3 = await BeniGo.createOrder({ listingId: listing2.id, delivery: 'acheteur' });
+await rejects(
+  'liberation refusee avant expiration',
+  () => BeniGo.releaseListing(listing2.id),
+  'encore'
+);
+fb.__setDocument('listings/' + listing2.id, {
+  reservedAt: Date.now() - (BeniGo.RESERVATION_DAYS + 1) * jour
+});
+ok('reservation ancienne signalee', BeniGo.reservationExpired(await BeniGo.listing(listing2.id)));
+const liberee = await BeniGo.releaseListing(listing2.id);
+ok('liberation apres expiration', liberee.status === 'active' && !liberee.reservedBy);
+ok('annonce de nouveau achetable', (await BeniGo.listing(listing2.id)).status === 'active');
+await BeniGo.cancelOrder(order3.ref);
+
 const buyerOrders = await BeniGo.orders();
-ok('achat visible cote acheteur', buyerOrders.length === 1 && buyerOrders[0].buyerName === 'Koffi Jean');
+ok(
+  'achat visible cote acheteur',
+  buyerOrders.some((item) => item.ref === order.ref && item.buyerName === 'Koffi Jean')
+);
 
 await BeniGo.login('awa@benigo.bj', 'secret1');
 const sellerOrders = await BeniGo.orders();
-ok('vente visible cote vendeur', sellerOrders.length === 1 && sellerOrders[0].sellerName === 'Awa Dossou');
+ok(
+  'vente visible cote vendeur',
+  sellerOrders.some((item) => item.ref === order.ref && item.sellerName === 'Awa Dossou')
+);
 await rejects('vendeur ne peut pas confirmer', () => BeniGo.confirmReception(order.ref), 'acheteur');
 
 /* La remise exige le code affiche par l acheteur : le vendeur doit le saisir. */
@@ -266,8 +352,14 @@ await rejects(
   () => BeniGo.addReview({ orderRef: order.ref, rating: 5 }),
   'réception'
 );
+await rejects(
+  'annulation impossible apres la remise',
+  () => BeniGo.cancelOrder(order.ref),
+  'déjà remis'
+);
 const done = await BeniGo.confirmReception(order.ref);
 ok('acheteur confirme la remise', done.status === 'terminee');
+ok('annonce vendue apres reception', (await BeniGo.listing(listing.id)).status === 'vendue');
 ok('historique de la commande', done.history.length === 3, JSON.stringify(done.history));
 await rejects('double confirmation refusee', () => BeniGo.confirmReception(order.ref), 'déjà confirmée');
 
@@ -299,9 +391,15 @@ await BeniGo.login('koffi@benigo.bj', 'secret2');
 await rejects('retrait interdit a l acheteur', () => BeniGo.removeListing(listing.id), 'appartient');
 await BeniGo.login('awa@benigo.bj', 'secret1');
 await BeniGo.removeListing(listing.id);
-ok('annonce retiree du fil', (await BeniGo.listings()).length === 0);
+ok(
+  'annonce retiree du fil',
+  (await BeniGo.listings()).every((item) => item.id !== listing.id)
+);
 ok('annonce retiree inaccessible', (await BeniGo.listing(listing.id)) === null);
-ok('mes annonces masquent les annonces retirees', (await BeniGo.myListings()).length === 0);
+ok(
+  'mes annonces masquent les annonces retirees',
+  (await BeniGo.myListings()).every((item) => item.id !== listing.id)
+);
 
 /* Activite du compte : le vendeur voit la commande recue, l acheteur la
    remise. Les avis et le compte courant ne portent que ces deux personnes. */

@@ -57,7 +57,7 @@ import BeniGo from './store.js';
     var codeLine = document.getElementById('code');
     var refLine = document.getElementById('handoffRefLine');
 
-    if (isSeller) {
+    if (isSeller || order.status === 'annulee') {
       qrBox.hidden = true;
       codeLine.hidden = true;
       refLine.hidden = true;
@@ -76,9 +76,11 @@ import BeniGo from './store.js';
       }
     }
 
-    document.getElementById('handoffHint').textContent = isBuyer
-      ? "Présentez ce code à la remise et réglez le montant au même moment, en espèces ou par mobile money."
-      : "Demandez le code à l'acheteur au moment de la remise, saisissez-le ci-contre, puis validez. Ne remettez pas l'article avant d'avoir encaissé le montant.";
+    document.getElementById('handoffHint').textContent = order.status === 'annulee'
+      ? "Commande annulée : aucun code de remise n'est plus valable."
+      : isBuyer
+        ? "Présentez ce code à la remise et réglez le montant au même moment, en espèces ou par mobile money."
+        : "Demandez le code à l'acheteur au moment de la remise, saisissez-le ci-contre, puis validez. Ne remettez pas l'article avant d'avoir encaissé le montant.";
 
     var steps = [
       { key: 'commande', label: 'Commande enregistrée, article réservé', who: 'acheteur' },
@@ -116,6 +118,19 @@ import BeniGo from './store.js';
       timeline.appendChild(li);
     });
 
+    /* Une commande annulee ne suit plus les trois etapes : on l affiche
+       seule, pour ne pas laisser croire a une remise en cours. */
+    if (order.status === 'annulee') {
+      timeline.innerHTML = '';
+      var stopped = document.createElement('li');
+      stopped.className = 'done';
+      var stoppedLabel = document.createElement('span');
+      stoppedLabel.className = 'label';
+      stoppedLabel.textContent = "Commande annulée : l'article a été remis en ligne.";
+      stopped.appendChild(stoppedLabel);
+      timeline.appendChild(stopped);
+    }
+
     var actions = document.getElementById('actions');
     var message = document.getElementById('actionMessage');
     var codeForm = document.getElementById('codeForm');
@@ -131,10 +146,10 @@ import BeniGo from './store.js';
       message.hidden = false;
     }
 
-    function act(run, label, confirmText) {
+    function act(run, label, confirmText, ghost) {
       var button = document.createElement('button');
       button.type = 'button';
-      button.className = 'btn';
+      button.className = 'btn' + (ghost ? ' ghost' : '');
       button.textContent = label;
       button.addEventListener('click', function () {
         if (confirmText && !window.confirm(confirmText)) return;
@@ -168,13 +183,35 @@ import BeniGo from './store.js';
       };
     }
 
-    if (isBuyer && order.status !== 'terminee') {
+    if (isBuyer && (order.status === 'commande' || order.status === 'expediee')) {
       pending = true;
       act(
         function () { return BeniGo.confirmReception(order.ref); },
         "J'ai reçu l'article et j'ai payé",
         "Confirmez-vous avoir reçu l'article et réglé le montant à la remise ?"
       );
+    }
+
+    /* L acheteur peut encore se retirer tant que le vendeur n a pas marque la
+       remise : la commande est annulee et l annonce remise en ligne. */
+    if (isBuyer && order.status === 'commande') {
+      pending = true;
+      act(
+        function () { return BeniGo.cancelOrder(order.ref); },
+        'Annuler ma commande',
+        "Annuler cette commande ? L'article sera remis en vente et le vendeur verra l'annulation.",
+        true
+      );
+    }
+
+    if (order.status === 'annulee') {
+      pending = true;
+      var canceled = document.createElement('p');
+      canceled.className = 'alert';
+      canceled.textContent = isBuyer
+        ? "Commande annulée. L'article a été remis en ligne."
+        : "L'acheteur a annulé la commande. L'article a été remis en ligne.";
+      actions.appendChild(canceled);
     }
 
     if (order.status === 'terminee') {

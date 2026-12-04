@@ -212,6 +212,13 @@ export async function runTransaction(db, handler) {
   return handler(transaction);
 }
 
+/* Utilitaire de test : force le contenu d un document, pour dater une
+   reservation ancienne sans attendre le delai d expiration. */
+export function __setDocument(path, data) {
+  const current = documents.get(path);
+  documents.set(path, Object.assign({}, current, JSON.parse(JSON.stringify(data))));
+}
+
 export function __reset() {
   documents.clear();
   accounts.clear();

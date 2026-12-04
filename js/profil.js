@@ -197,8 +197,19 @@ import BeniGo from './store.js';
       title.textContent = listing.title;
       var sub = document.createElement('p');
       sub.className = 'entry-sub';
-      sub.textContent = BeniGo.money(listing.price) + ' - ' +
-        (listing.status === 'active' ? 'en ligne' : 'réservée');
+      var etat = 'en ligne';
+      if (listing.status === 'vendue') etat = 'vendu';
+      if (listing.status === 'reservee') {
+        /* Les anciennes reservations n ont pas de date : on les nomme sans
+           promettre une echeance qui n existe pas. */
+        if (BeniGo.reservationExpired(listing)) etat = 'réservation expirée';
+        else if (listing.reservedAt) {
+          etat = 'réservée jusqu\'au ' + BeniGo.dateLabel(BeniGo.reservationUntil(listing));
+        } else {
+          etat = 'réservée';
+        }
+      }
+      sub.textContent = BeniGo.money(listing.price) + ' - ' + etat;
       text.appendChild(title);
       text.appendChild(sub);
       main.appendChild(text);
@@ -211,6 +222,29 @@ import BeniGo from './store.js';
       see.href = 'annonce.html?id=' + encodeURIComponent(listing.id);
       see.textContent = 'Voir';
       actions.appendChild(see);
+
+      /* Reservation qui traine : le vendeur peut reprendre son annonce, et
+         le bouton s affiche en clair une fois le delai depasse. */
+      if (listing.status === 'reservee') {
+        var release = document.createElement('button');
+        release.type = 'button';
+        release.className = 'btn ghost';
+        release.textContent = 'Libérer';
+        release.addEventListener('click', function () {
+          var question = BeniGo.reservationExpired(listing)
+            ? 'La réservation a expiré. Libérer cet article pour le remettre en vente ?'
+            : "Libérer cette réservation ? L'article redeviendra visible et achetable.";
+          if (!window.confirm(question)) return;
+          release.disabled = true;
+          BeniGo.releaseListing(listing.id).then(function () {
+            row.remove();
+          }, function (error) {
+            release.disabled = false;
+            window.alert(error.message);
+          });
+        });
+        actions.appendChild(release);
+      }
 
       var remove = document.createElement('button');
       remove.type = 'button';

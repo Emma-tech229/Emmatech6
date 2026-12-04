@@ -33,7 +33,8 @@ import { imageHost, imageHostConfigured } from './images-config.js';
 export const STATUS_LABELS = {
   commande: 'Commande enregistrée, paiement à la remise',
   expediee: 'Article remis ou expédié',
-  terminee: 'Article reçu, paiement réglé'
+  terminee: 'Article reçu, paiement réglé',
+  annulee: 'Commande annulée, article remis en ligne'
 };
 
 /* Les valeurs enregistrees en base restent sans accent (Telephones,
@@ -282,6 +283,10 @@ function listingFromDoc(snapshot) {
     place: data.place || '',
     images: data.images || [],
     status: data.status || 'active',
+    /* Reservation en cours : qui l a posee et quand. Ces deux champs servent
+       a autoriser l acheteur a annuler ou liberer, et au delai d expiration. */
+    reservedBy: data.reservedBy || '',
+    reservedAt: data.reservedAt || 0,
     createdAt: data.createdAt || 0,
     sellerId: data.sellerId,
     sellerName: data.sellerName || 'Vendeur'
@@ -656,6 +661,24 @@ function handoffCode() {
   return code;
 }
 
+/* Une reservation qui ne se conclut pas libere l annonce apres ce delai. Le
+   delai est porte par l annonce (reservedAt) : l expiration est paresseuse,
+   sans tache planifiee ni serveur. L acheteur peut annuler tant que la remise
+   n est pas marquee et le vendeur peut liberer lui-meme une reservation. */
+export const RESERVATION_DAYS = 7;
+const RESERVATION_MS = RESERVATION_DAYS * 24 * 60 * 60 * 1000;
+
+export function reservationUntil(listing) {
+  const at = Number(listing && listing.reservedAt) || 0;
+  return at ? at + RESERVATION_MS : 0;
+}
+
+export function reservationExpired(listing, now) {
+  if (!listing || listing.status !== 'reservee') return false;
+  const until = reservationUntil(listing);
+  return until > 0 && (now || Date.now()) >= until;
+}
+
 /* Cree la commande et reserve l annonce dans une seule transaction. */
 export async function createOrder(data) {
   assertConfigured();
@@ -700,7 +723,7 @@ export async function createOrder(data) {
       updatedAt: now
     };
     transaction.set(doc(db, 'orders', ref), record);
-    transaction.update(target, { status: 'reservee' });
+    transaction.update(target, { status: 'reservee', reservedBy: user.id, reservedAt: now });
     return { ref: ref, ...record };
   });
 }
@@ -750,10 +773,28 @@ async function transition(ref, next, code) {
     } else {
       if (data.buyerId !== user.id) throw new Error('Seul l\'acheteur peut confirmer la réception.');
       if (data.status === 'terminee') throw new Error('Réception déjà confirmée.');
+      if (data.status !== 'commande' && data.status !== 'expediee') {
+        throw new Error('Cette commande ne peut plus être confirmée.');
+      }
     }
 
-    const history = (data.history || []).concat([{ status: next, at: Date.now() }]);
-    transaction.update(target, { status: next, history: history, updatedAt: Date.now() });
+    /* Toutes les lectures de la transaction passent avant les ecritures :
+       l annonce est lue ici pour etre passee a vendue juste apres. */
+    let listingRef = null;
+    let listingItem = null;
+    if (next === 'terminee' && data.listingId) {
+      listingRef = doc(db, 'listings', data.listingId);
+      const listingSnap = await transaction.get(listingRef);
+      if (listingSnap.exists()) listingItem = listingFromDoc(listingSnap);
+    }
+
+    const now = Date.now();
+    const history = (data.history || []).concat([{ status: next, at: now }]);
+    transaction.update(target, { status: next, history: history, updatedAt: now });
+    /* Vente conclue : l annonce ne reste plus indefiniment reservee. */
+    if (listingItem && listingItem.status === 'reservee' && listingItem.reservedBy === data.buyerId) {
+      transaction.update(listingRef, { status: 'vendue' });
+    }
     return { ...data, status: next, history: history };
   });
 }
@@ -764,6 +805,72 @@ export function shipOrder(ref, code) {
 
 export function confirmReception(ref) {
   return transition(ref, 'terminee');
+}
+
+/* Annulation par l acheteur : possible tant que le vendeur n a pas marque la
+   remise. La commande garde une trace et l annonce redevient disponible. */
+export async function cancelOrder(ref) {
+  assertConfigured();
+  const user = await me();
+  if (!user) throw new Error('Connectez-vous.');
+  const target = doc(db, 'orders', String(ref || ''));
+
+  return runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(target);
+    if (!snapshot.exists()) throw new Error('Commande introuvable.');
+    const data = orderFromDoc(snapshot);
+    if (data.buyerId !== user.id) {
+      throw new Error("Seul l'acheteur peut annuler cette commande.");
+    }
+    if (data.status === 'annulee') throw new Error('Cette commande est déjà annulée.');
+    if (data.status !== 'commande') {
+      throw new Error(
+        "L'article est déjà remis : l'annulation n'est plus possible. Contactez le vendeur et l'équipe BeniGo."
+      );
+    }
+
+    const listingRef = doc(db, 'listings', data.listingId);
+    const listingSnap = await transaction.get(listingRef);
+    const item = listingSnap.exists() ? listingFromDoc(listingSnap) : null;
+
+    const now = Date.now();
+    const history = (data.history || []).concat([{ status: 'annulee', at: now }]);
+    transaction.update(target, { status: 'annulee', history: history, updatedAt: now });
+    if (item && item.status === 'reservee' && item.reservedBy === user.id) {
+      transaction.update(listingRef, { status: 'active', reservedBy: '', reservedAt: 0 });
+    }
+    return { ...data, status: 'annulee', history: history };
+  });
+}
+
+/* Liberation d une reservation : le vendeur peut toujours la reprendre, et
+   l acheteur apres le delai d expiration (RESERVATION_DAYS). L annonce
+   redevient achetable pour tout le monde. */
+export async function releaseListing(listingId) {
+  assertConfigured();
+  const user = await me();
+  if (!user) throw new Error('Connectez-vous.');
+  const target = doc(db, 'listings', String(listingId || ''));
+
+  return runTransaction(db, async (transaction) => {
+    const snapshot = await transaction.get(target);
+    if (!snapshot.exists()) throw new Error('Annonce introuvable.');
+    const item = listingFromDoc(snapshot);
+    if (item.status !== 'reservee') throw new Error("Cette annonce n'est pas réservée.");
+
+    const isSeller = item.sellerId === user.id;
+    const isBuyer = Boolean(item.reservedBy) && item.reservedBy === user.id;
+    if (!isSeller && !isBuyer) throw new Error('Cette réservation ne vous concerne pas.');
+    if (!isSeller && !reservationExpired(item)) {
+      throw new Error(
+        'La réservation court encore : elle peut être libérée à partir du ' +
+        dateLabel(reservationUntil(item)) + ', ou annulée depuis le suivi de la commande.'
+      );
+    }
+
+    transaction.update(target, { status: 'active', reservedBy: '', reservedAt: 0 });
+    return { ...item, status: 'active', reservedBy: '', reservedAt: 0 };
+  });
 }
 
 /* --- avis des acheteurs ---
@@ -894,6 +1001,17 @@ export function activityFor(orders, user) {
           href: 'commande.html?ref=' + encodeURIComponent(order.ref)
         });
       }
+      /* L acheteur s est retire : le vendeur doit le savoir sans ouvrir
+         chaque commande, puisque l annonce est remise en ligne dans la foulee. */
+      if (entry.status === 'annulee' && order.sellerId === user.id) {
+        items.push({
+          key: order.ref + '-annulee',
+          at: entry.at || order.updatedAt,
+          title: 'Commande annulée',
+          text: order.buyerName + ' a annulé « ' + order.listingTitle + ' ». L\'article a été remis en ligne.',
+          href: 'commande.html?ref=' + encodeURIComponent(order.ref)
+        });
+      }
       if (entry.status === 'expediee' && order.buyerId === user.id) {
         items.push({
           key: order.ref + '-expediee',
@@ -992,6 +1110,11 @@ const BeniGo = {
   orders,
   shipOrder,
   confirmReception,
+  cancelOrder,
+  releaseListing,
+  reservationUntil,
+  reservationExpired,
+  RESERVATION_DAYS,
   money,
   dateLabel,
   escapeHtml,
