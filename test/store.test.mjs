@@ -321,6 +321,33 @@ ok('liberation apres expiration', liberee.status === 'active' && !liberee.reserv
 ok('annonce de nouveau achetable', (await BeniGo.listing(listing2.id)).status === 'active');
 await BeniGo.cancelOrder(order3.ref);
 
+/* Reservation orpheline : reservee sans acheteur ni date. Aucun titulaire,
+   donc tout membre connecte peut la remettre en vente. */
+fb.__setDocument('listings/' + listing2.id, {
+  status: 'reservee',
+  reservedBy: '',
+  reservedAt: 0
+});
+const orpheline = await BeniGo.listing(listing2.id);
+ok('reservation orpheline reconnue', BeniGo.isOrphanReservation(orpheline));
+ok(
+  'reservation datee non orpheline',
+  !BeniGo.isOrphanReservation({ status: 'reservee', reservedBy: 'abc', reservedAt: 1 })
+);
+ok('annonce active non orpheline', !BeniGo.isOrphanReservation({ status: 'active' }));
+const repriseOrpheline = await BeniGo.releaseListing(listing2.id);
+ok(
+  'reservation orpheline liberee',
+  repriseOrpheline.status === 'active' && repriseOrpheline.reservedBy === '',
+  repriseOrpheline.status
+);
+ok('annonce orpheline de nouveau achetable', (await BeniGo.listing(listing2.id)).status === 'active');
+await rejects(
+  'annonce non reservee non liberable',
+  () => BeniGo.releaseListing(listing2.id),
+  "n'est pas réservée"
+);
+
 const buyerOrders = await BeniGo.orders();
 ok(
   'achat visible cote acheteur',

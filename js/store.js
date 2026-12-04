@@ -679,6 +679,16 @@ export function reservationExpired(listing, now) {
   return until > 0 && (now || Date.now()) >= until;
 }
 
+/* Reservation orpheline : l annonce est reservee mais aucun acheteur n est
+   enregistre (ni reservedBy, ni reservedAt). Aucun titulaire ne peut la
+   liberer par la voie normale : tout membre connecte peut alors la remettre
+   en vente, sans toucher au vendeur ni a ses autres champs. */
+export function isOrphanReservation(listing) {
+  return Boolean(
+    listing && listing.status === 'reservee' && !listing.reservedBy && !listing.reservedAt
+  );
+}
+
 /* Cree la commande et reserve l annonce dans une seule transaction. */
 export async function createOrder(data) {
   assertConfigured();
@@ -860,8 +870,13 @@ export async function releaseListing(listingId) {
 
     const isSeller = item.sellerId === user.id;
     const isBuyer = Boolean(item.reservedBy) && item.reservedBy === user.id;
-    if (!isSeller && !isBuyer) throw new Error('Cette réservation ne vous concerne pas.');
-    if (!isSeller && !reservationExpired(item)) {
+    /* Une reservation orpheline n a pas de titulaire : la laisser bloquee
+       rendrait l annonce impossible a remettre en vente hors du vendeur. */
+    const isOrphan = isOrphanReservation(item);
+    if (!isSeller && !isBuyer && !isOrphan) {
+      throw new Error('Cette réservation ne vous concerne pas.');
+    }
+    if (!isSeller && !isOrphan && !reservationExpired(item)) {
       throw new Error(
         'La réservation court encore : elle peut être libérée à partir du ' +
         dateLabel(reservationUntil(item)) + ', ou annulée depuis le suivi de la commande.'
@@ -1114,6 +1129,7 @@ const BeniGo = {
   releaseListing,
   reservationUntil,
   reservationExpired,
+  isOrphanReservation,
   RESERVATION_DAYS,
   money,
   dateLabel,

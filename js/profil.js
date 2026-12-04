@@ -202,7 +202,8 @@ import BeniGo from './store.js';
       if (listing.status === 'reservee') {
         /* Les anciennes reservations n ont pas de date : on les nomme sans
            promettre une echeance qui n existe pas. */
-        if (BeniGo.reservationExpired(listing)) etat = 'réservation expirée';
+        if (BeniGo.isOrphanReservation(listing)) etat = 'réservation sans acheteur';
+        else if (BeniGo.reservationExpired(listing)) etat = 'réservation expirée';
         else if (listing.reservedAt) {
           etat = 'réservée jusqu\'au ' + BeniGo.dateLabel(BeniGo.reservationUntil(listing));
         } else {
@@ -231,9 +232,11 @@ import BeniGo from './store.js';
         release.className = 'btn ghost';
         release.textContent = 'Libérer';
         release.addEventListener('click', function () {
-          var question = BeniGo.reservationExpired(listing)
-            ? 'La réservation a expiré. Libérer cet article pour le remettre en vente ?'
-            : "Libérer cette réservation ? L'article redeviendra visible et achetable.";
+          var question = BeniGo.isOrphanReservation(listing)
+            ? "Cette réservation n'a pas d'acheteur enregistré. Libérer l'article pour le remettre en vente ?"
+            : BeniGo.reservationExpired(listing)
+              ? 'La réservation a expiré. Libérer cet article pour le remettre en vente ?'
+              : "Libérer cette réservation ? L'article redeviendra visible et achetable.";
           if (!window.confirm(question)) return;
           release.disabled = true;
           BeniGo.releaseListing(listing.id).then(function () {

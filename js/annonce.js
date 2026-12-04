@@ -107,12 +107,35 @@ import BeniGo from './store.js';
     } else if (listing.status !== 'active') {
       buyBtn.hidden = true;
       reservedNote.hidden = false;
-      reservedNote.textContent = BeniGo.reservationExpired(listing)
-        ? "La réservation a expiré : l'article sera de nouveau proposé au vendeur."
-        : listing.reservedAt
-          ? "Cet article est réservé par un acheteur jusqu'au " +
-            BeniGo.dateLabel(BeniGo.reservationUntil(listing)) + '.'
-          : "Cet article est déjà réservé par un acheteur.";
+      if (BeniGo.isOrphanReservation(listing)) {
+        /* Reservation sans acheteur : personne ne peut la lever par le suivi
+           de commande, un membre connecte peut remettre l article en vente. */
+        reservedNote.textContent = "Cet article est réservé sans acheteur enregistré : la réservation est bloquée.";
+        if (user) {
+          var releaseOrphan = document.createElement('button');
+          releaseOrphan.type = 'button';
+          releaseOrphan.className = 'btn ghost block';
+          releaseOrphan.textContent = "Libérer l'article";
+          releaseOrphan.addEventListener('click', function () {
+            if (!window.confirm("Remettre cet article en vente ?")) return;
+            releaseOrphan.disabled = true;
+            BeniGo.releaseListing(listing.id).then(function () {
+              window.location.reload();
+            }, function (error) {
+              releaseOrphan.disabled = false;
+              window.alert(error.message);
+            });
+          });
+          reservedNote.parentNode.insertBefore(releaseOrphan, reservedNote.nextSibling);
+        }
+      } else {
+        reservedNote.textContent = BeniGo.reservationExpired(listing)
+          ? "La réservation a expiré : l'article sera de nouveau proposé au vendeur."
+          : listing.reservedAt
+            ? "Cet article est réservé par un acheteur jusqu'au " +
+              BeniGo.dateLabel(BeniGo.reservationUntil(listing)) + '.'
+            : "Cet article est déjà réservé par un acheteur.";
+      }
     } else {
       buyBtn.addEventListener('click', function () {
         window.location.href = 'commander.html?id=' + encodeURIComponent(listing.id);

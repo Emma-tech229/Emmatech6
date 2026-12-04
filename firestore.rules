@@ -99,6 +99,20 @@ service cloud.firestore {
           .hasOnly(['status', 'reservedBy', 'reservedAt'])
         && request.resource.data.status in ['active', 'vendue'];
 
+      /* Reservation orpheline : annonce reservee sans acheteur enregistre
+         (ni reservedBy, ni reservedAt). Aucun titulaire ne peut la lever,
+         donc tout membre connecte peut la remettre en vente. Les valeurs
+         ecrites sont imposees et le vendeur n est pas modifie. */
+      allow update: if signedIn()
+        && resource.data.status == 'reservee'
+        && resource.data.get('reservedBy', '') == ''
+        && resource.data.get('reservedAt', 0) == 0
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'reservedBy', 'reservedAt'])
+        && request.resource.data.status == 'active'
+        && request.resource.data.reservedBy == ''
+        && request.resource.data.reservedAt == 0;
+
       match /comments/{commentId} {
         allow read: if true;
         allow create: if signedIn()
