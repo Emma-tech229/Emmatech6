@@ -82,12 +82,46 @@ import BeniGo from './store.js';
   var deleteAccountForm = document.getElementById('deleteAccountForm');
   var deleteAccountPassword = document.getElementById('deleteAccountPassword');
   var deleteAccountError = document.getElementById('deleteAccountError');
+  var deleteAccountBlocked = document.getElementById('deleteAccountBlocked');
   var deleteAccountConfirm = document.getElementById('deleteAccountConfirm');
 
+  /* Une commande encore ouverte est signalee avant le mot de passe : inutile
+     de faire saisir un mot de passe pour un envoi qui sera refuse. */
+  function ordersInProgress(items) {
+    return items.filter(function (order) {
+      return order.status === 'commande' || order.status === 'expediee';
+    });
+  }
+
+  function blockedMessage(orders) {
+    var refs = orders.map(function (order) { return order.ref; });
+    if (refs.length === 1) {
+      return 'La commande ' + refs[0] + ' est encore en cours. Terminez-la ou annulez-la avant de supprimer votre compte.';
+    }
+    return 'Les commandes ' + refs.join(', ') +
+      ' sont encore en cours. Terminez-les ou annulez-les avant de supprimer votre compte.';
+  }
+
   deleteAccountBtn.addEventListener('click', function () {
-    deleteAccountBtn.hidden = true;
-    deleteAccountForm.hidden = false;
-    deleteAccountPassword.focus();
+    if (deleteAccountBtn.disabled) return;
+    deleteAccountBtn.disabled = true;
+    deleteAccountBlocked.hidden = true;
+    BeniGo.orders().then(function (items) {
+      var enCours = ordersInProgress(items);
+      if (enCours.length) {
+        deleteAccountBlocked.textContent = blockedMessage(enCours);
+        deleteAccountBlocked.hidden = false;
+        return;
+      }
+      deleteAccountBtn.hidden = true;
+      deleteAccountForm.hidden = false;
+      deleteAccountPassword.focus();
+    }, function (error) {
+      deleteAccountBlocked.textContent = error.message;
+      deleteAccountBlocked.hidden = false;
+    }).then(function () {
+      deleteAccountBtn.disabled = false;
+    });
   });
 
   document.getElementById('deleteAccountCancel').addEventListener('click', function () {
