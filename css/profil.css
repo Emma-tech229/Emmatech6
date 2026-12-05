@@ -9,6 +9,9 @@
 }
 .account h1 { font-size: 1.4rem; margin-bottom: 2px; }
 
+.account-danger { flex-basis: 100%; border-top: 1px solid var(--border); padding-top: 12px; }
+.account-danger form { margin-top: 10px; }
+
 .profile h2 { font-size: 1rem; }
 
 .themes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }

@@ -321,27 +321,31 @@ ok('liberation apres expiration', liberee.status === 'active' && !liberee.reserv
 ok('annonce de nouveau achetable', (await BeniGo.listing(listing2.id)).status === 'active');
 await BeniGo.cancelOrder(order3.ref);
 
-/* Reservation orpheline : reservee sans acheteur ni date. Aucun titulaire,
-   donc tout membre connecte peut la remettre en vente. */
+/* Reservation orpheline : reservee sans acheteur ni date. Faute de titulaire
+   elle est lue comme active, reste dans le fil, et la prochaine commande
+   reecrit les trois champs dans sa transaction. */
 fb.__setDocument('listings/' + listing2.id, {
   status: 'reservee',
   reservedBy: '',
   reservedAt: 0
 });
 const orpheline = await BeniGo.listing(listing2.id);
-ok('reservation orpheline reconnue', BeniGo.isOrphanReservation(orpheline));
+ok('reservation orpheline lue comme active', orpheline.status === 'active', orpheline.status);
+ok('reservation orpheline sans titulaire', !orpheline.reservedBy && !orpheline.reservedAt);
 ok(
-  'reservation datee non orpheline',
-  !BeniGo.isOrphanReservation({ status: 'reservee', reservedBy: 'abc', reservedAt: 1 })
+  'reservation orpheline visible dans le fil',
+  (await BeniGo.listings()).some((item) => item.id === listing2.id)
 );
-ok('annonce active non orpheline', !BeniGo.isOrphanReservation({ status: 'active' }));
-const repriseOrpheline = await BeniGo.releaseListing(listing2.id);
+const repriseOrpheline = await BeniGo.createOrder({ listingId: listing2.id, delivery: 'acheteur' });
+const repriseLue = await BeniGo.listing(listing2.id);
 ok(
-  'reservation orpheline liberee',
-  repriseOrpheline.status === 'active' && repriseOrpheline.reservedBy === '',
-  repriseOrpheline.status
+  'reservation orpheline reprise par une commande',
+  repriseLue.status === 'reservee' && repriseLue.reservedBy === acheteur.id,
+  repriseLue.status
 );
-ok('annonce orpheline de nouveau achetable', (await BeniGo.listing(listing2.id)).status === 'active');
+ok('reservation orpheline datee apres la reprise', repriseLue.reservedAt > 0);
+await BeniGo.cancelOrder(repriseOrpheline.ref);
+ok('annonce liberee apres la reprise', (await BeniGo.listing(listing2.id)).status === 'active');
 await rejects(
   'annonce non reservee non liberable',
   () => BeniGo.releaseListing(listing2.id),
@@ -443,6 +447,41 @@ ok(
   JSON.stringify(activiteAcheteur.map((i) => i.title))
 );
 ok('activite vide sans compte', BeniGo.activityFor([done], null).length === 0);
+
+/* Commande encore ouverte : la suppression est refusee, sinon l autre partie
+   garderait une commande qu elle ne peut plus faire avancer. */
+await BeniGo.login('koffi@benigo.bj', 'secret2');
+const commandeOuverte = await BeniGo.createOrder({ listingId: listing2.id, delivery: 'acheteur' });
+await rejects(
+  'suppression bloquee par une commande en cours',
+  () => BeniGo.deleteAccount('secret2'),
+  'commande est encore en cours'
+);
+ok('compte conserve tant que la commande est ouverte', (await BeniGo.me()) !== null);
+await BeniGo.cancelOrder(commandeOuverte.ref);
+
+/* Suppression du compte par la personne elle-meme : le profil et les
+   annonces partent avec le compte, les commandes deja passees restent. */
+await BeniGo.login('awa@benigo.bj', 'secret1');
+await rejects(
+  'suppression refusee avec un mauvais mot de passe',
+  () => BeniGo.deleteAccount('faux'),
+  'Mot de passe incorrect'
+);
+ok('compte intact apres refus', (await BeniGo.me()) !== null);
+await BeniGo.deleteAccount('secret1');
+ok('compte supprime et deconnecte', (await BeniGo.me()) === null);
+ok('annonces supprimees avec le compte', (await BeniGo.listing(listing2.id)) === null);
+await rejects(
+  'compte supprime non reconnectable',
+  () => BeniGo.login('awa@benigo.bj', 'secret1'),
+  'incorrect'
+);
+await BeniGo.login('koffi@benigo.bj', 'secret2');
+ok(
+  'commandes conservees apres suppression du vendeur',
+  (await BeniGo.orders()).some((item) => item.ref === order.ref)
+);
 
 /* Presentation */
 ok('montant formate', BeniGo.money(45000) === '45 000 FCFA');

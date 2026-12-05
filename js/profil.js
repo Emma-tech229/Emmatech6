@@ -78,6 +78,38 @@ import BeniGo from './store.js';
     });
   });
 
+  var deleteAccountBtn = document.getElementById('deleteAccountBtn');
+  var deleteAccountForm = document.getElementById('deleteAccountForm');
+  var deleteAccountPassword = document.getElementById('deleteAccountPassword');
+  var deleteAccountError = document.getElementById('deleteAccountError');
+  var deleteAccountConfirm = document.getElementById('deleteAccountConfirm');
+
+  deleteAccountBtn.addEventListener('click', function () {
+    deleteAccountBtn.hidden = true;
+    deleteAccountForm.hidden = false;
+    deleteAccountPassword.focus();
+  });
+
+  document.getElementById('deleteAccountCancel').addEventListener('click', function () {
+    deleteAccountForm.hidden = true;
+    deleteAccountPassword.value = '';
+    deleteAccountError.hidden = true;
+    deleteAccountBtn.hidden = false;
+  });
+
+  deleteAccountForm.addEventListener('submit', function (event) {
+    event.preventDefault();
+    deleteAccountError.hidden = true;
+    deleteAccountConfirm.disabled = true;
+    BeniGo.deleteAccount(deleteAccountPassword.value).then(function () {
+      window.location.replace('index.html');
+    }, function (error) {
+      deleteAccountConfirm.disabled = false;
+      deleteAccountError.textContent = error.message;
+      deleteAccountError.hidden = false;
+    });
+  });
+
   function renderSubscription(account) {
     var line = document.getElementById('subscriptionLine');
     var expired = document.getElementById('subscriptionExpired');
@@ -199,16 +231,12 @@ import BeniGo from './store.js';
       sub.className = 'entry-sub';
       var etat = 'en ligne';
       if (listing.status === 'vendue') etat = 'vendu';
+      /* Une reservation lue ici porte toujours un acheteur et une date : la
+         reservation sans titulaire est lue comme active par le store. */
       if (listing.status === 'reservee') {
-        /* Les anciennes reservations n ont pas de date : on les nomme sans
-           promettre une echeance qui n existe pas. */
-        if (BeniGo.isOrphanReservation(listing)) etat = 'réservation sans acheteur';
-        else if (BeniGo.reservationExpired(listing)) etat = 'réservation expirée';
-        else if (listing.reservedAt) {
-          etat = 'réservée jusqu\'au ' + BeniGo.dateLabel(BeniGo.reservationUntil(listing));
-        } else {
-          etat = 'réservée';
-        }
+        etat = BeniGo.reservationExpired(listing)
+          ? 'réservation expirée'
+          : 'réservée jusqu\'au ' + BeniGo.dateLabel(BeniGo.reservationUntil(listing));
       }
       sub.textContent = BeniGo.money(listing.price) + ' - ' + etat;
       text.appendChild(title);
@@ -232,11 +260,9 @@ import BeniGo from './store.js';
         release.className = 'btn ghost';
         release.textContent = 'Libérer';
         release.addEventListener('click', function () {
-          var question = BeniGo.isOrphanReservation(listing)
-            ? "Cette réservation n'a pas d'acheteur enregistré. Libérer l'article pour le remettre en vente ?"
-            : BeniGo.reservationExpired(listing)
-              ? 'La réservation a expiré. Libérer cet article pour le remettre en vente ?'
-              : "Libérer cette réservation ? L'article redeviendra visible et achetable.";
+          var question = BeniGo.reservationExpired(listing)
+            ? 'La réservation a expiré. Libérer cet article pour le remettre en vente ?'
+            : "Libérer cette réservation ? L'article redeviendra visible et achetable.";
           if (!window.confirm(question)) return;
           release.disabled = true;
           BeniGo.releaseListing(listing.id).then(function () {

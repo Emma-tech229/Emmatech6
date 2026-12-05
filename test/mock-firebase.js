@@ -146,6 +146,10 @@ export async function updateDoc(reference, data) {
   documents.set(reference.path, Object.assign({}, current, JSON.parse(JSON.stringify(data))));
 }
 
+export async function deleteDoc(reference) {
+  documents.delete(reference.path);
+}
+
 export async function addDoc(target, data) {
   counter += 1;
   const id = 'auto_' + counter.toString(36);
@@ -155,6 +159,7 @@ export async function addDoc(target, data) {
 
 function matches(docData, constraint) {
   if (constraint.op === '==') return docData[constraint.field] === constraint.value;
+  if (constraint.op === 'in') return constraint.value.indexOf(docData[constraint.field]) !== -1;
   if (constraint.op === 'array-contains') {
     const list = docData[constraint.field];
     return Array.isArray(list) && list.indexOf(constraint.value) !== -1;

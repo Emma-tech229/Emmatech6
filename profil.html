@@ -44,6 +44,21 @@
       <a class="btn ghost" id="publicLink" href="#">Ma fiche publique</a>
       <button class="btn ghost" id="logoutBtn" type="button">Se déconnecter</button>
     </div>
+    <div class="account-danger">
+      <button class="btn danger" id="deleteAccountBtn" type="button">Supprimer mon compte</button>
+      <form id="deleteAccountForm" hidden>
+        <p class="small muted">Votre profil et vos annonces seront supprimés définitivement. Une commande encore en cours doit d'abord être terminée ou annulée. Les commandes et les avis déjà enregistrés sont conservés.</p>
+        <label class="field">
+          <span>Mot de passe</span>
+          <input type="password" id="deleteAccountPassword" autocomplete="current-password" required>
+        </label>
+        <p class="alert error" id="deleteAccountError" hidden></p>
+        <div class="row">
+          <button class="btn danger" id="deleteAccountConfirm" type="submit">Supprimer définitivement</button>
+          <button class="btn ghost" id="deleteAccountCancel" type="button">Annuler</button>
+        </div>
+      </form>
+    </div>
   </section>
 
   <section class="card">

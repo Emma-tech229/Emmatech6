@@ -22,6 +22,7 @@ import {
   setDoc,
   addDoc,
   updateDoc,
+  deleteDoc,
   query,
   where,
   orderBy,
@@ -273,6 +274,15 @@ function assertConfigured() {
 
 function listingFromDoc(snapshot) {
   const data = snapshot.data();
+  const reservedBy = data.reservedBy || '';
+  const reservedAt = data.reservedAt || 0;
+  /* Une annonce n est reservee que si elle porte un titulaire : une
+     reservation sans acheteur ni date (document ancien, ecriture hors
+     transaction) est lue comme disponible. La prochaine commande reecrit les
+     trois champs dans sa transaction, sans tache planifiee ni serveur. */
+  const status = data.status === 'reservee' && !reservedBy && !reservedAt
+    ? 'active'
+    : (data.status || 'active');
   return {
     id: snapshot.id,
     title: data.title,
@@ -282,11 +292,11 @@ function listingFromDoc(snapshot) {
     condition: data.condition || 'Bon etat',
     place: data.place || '',
     images: data.images || [],
-    status: data.status || 'active',
+    status: status,
     /* Reservation en cours : qui l a posee et quand. Ces deux champs servent
        a autoriser l acheteur a annuler ou liberer, et au delai d expiration. */
-    reservedBy: data.reservedBy || '',
-    reservedAt: data.reservedAt || 0,
+    reservedBy: reservedBy,
+    reservedAt: reservedAt,
     createdAt: data.createdAt || 0,
     sellerId: data.sellerId,
     sellerName: data.sellerName || 'Vendeur'
@@ -442,6 +452,50 @@ export async function logout() {
   profile = null;
 }
 
+/* Suppression du compte demandee par la personne elle-meme. Firebase exige
+   une authentification recente : le mot de passe est donc verifie a nouveau
+   avant toute ecriture. Une commande encore ouverte bloque la suppression,
+   car l autre partie ne pourrait plus la terminer. Les annonces et le profil
+   partent avec le compte ; les commandes et les avis deja enregistres
+   restent en place et portent le nom des deux parties. */
+export async function deleteAccount(password) {
+  assertConfigured();
+  await authReady;
+  const user = authUser;
+  if (!user) throw new Error('Connectez-vous.');
+  const secret = String(password || '');
+  if (!secret) throw new Error('Saisissez votre mot de passe.');
+
+  try {
+    await signInWithEmailAndPassword(auth, user.email, secret);
+
+    const related = await getDocs(
+      query(collection(db, 'orders'), where('members', 'array-contains', user.uid))
+    );
+    const ouvertes = related.docs.filter(function (item) {
+      const statut = item.data().status;
+      return statut === 'commande' || statut === 'expediee';
+    });
+    if (ouvertes.length) {
+      throw new Error('Une commande est encore en cours. Terminez-la ou annulez-la avant de supprimer votre compte.');
+    }
+
+    const owned = await getDocs(
+      query(collection(db, 'listings'), where('sellerId', '==', user.uid))
+    );
+    for (const item of owned.docs) {
+      await deleteDoc(item.ref);
+    }
+    await deleteDoc(doc(db, 'users', user.uid));
+    await deleteUser(user);
+  } catch (error) {
+    throw new Error(authErrorMessage(error));
+  }
+
+  authUser = null;
+  profile = null;
+}
+
 export async function me() {
   assertConfigured();
   await authReady;
@@ -466,8 +520,13 @@ export function currentUser() {
 
 export async function listings(filters) {
   assertConfigured();
-  const snapshot = await getDocs(query(collection(db, 'listings'), where('status', '==', 'active')));
-  let items = snapshot.docs.map(listingFromDoc);
+  /* Une reservation orpheline reste stockee en reservee : la requete la
+     ramene pour que listingFromDoc la lise comme active, puis le filtre ne
+     garde que les annonces disponibles. */
+  const snapshot = await getDocs(
+    query(collection(db, 'listings'), where('status', 'in', ['active', 'reservee']))
+  );
+  let items = snapshot.docs.map(listingFromDoc).filter((item) => item.status === 'active');
   const q = String((filters && filters.q) || '').trim().toLowerCase();
   const category = filters && filters.category;
   if (category && category !== 'Tout') {
@@ -679,16 +738,6 @@ export function reservationExpired(listing, now) {
   return until > 0 && (now || Date.now()) >= until;
 }
 
-/* Reservation orpheline : l annonce est reservee mais aucun acheteur n est
-   enregistre (ni reservedBy, ni reservedAt). Aucun titulaire ne peut la
-   liberer par la voie normale : tout membre connecte peut alors la remettre
-   en vente, sans toucher au vendeur ni a ses autres champs. */
-export function isOrphanReservation(listing) {
-  return Boolean(
-    listing && listing.status === 'reservee' && !listing.reservedBy && !listing.reservedAt
-  );
-}
-
 /* Cree la commande et reserve l annonce dans une seule transaction. */
 export async function createOrder(data) {
   assertConfigured();
@@ -870,13 +919,10 @@ export async function releaseListing(listingId) {
 
     const isSeller = item.sellerId === user.id;
     const isBuyer = Boolean(item.reservedBy) && item.reservedBy === user.id;
-    /* Une reservation orpheline n a pas de titulaire : la laisser bloquee
-       rendrait l annonce impossible a remettre en vente hors du vendeur. */
-    const isOrphan = isOrphanReservation(item);
-    if (!isSeller && !isBuyer && !isOrphan) {
+    if (!isSeller && !isBuyer) {
       throw new Error('Cette réservation ne vous concerne pas.');
     }
-    if (!isSeller && !isOrphan && !reservationExpired(item)) {
+    if (!isSeller && !reservationExpired(item)) {
       throw new Error(
         'La réservation court encore : elle peut être libérée à partir du ' +
         dateLabel(reservationUntil(item)) + ', ou annulée depuis le suivi de la commande.'
@@ -1109,6 +1155,7 @@ const BeniGo = {
   login,
   resetPassword,
   logout,
+  deleteAccount,
   me,
   currentUser,
   requireUser,
@@ -1129,7 +1176,6 @@ const BeniGo = {
   releaseListing,
   reservationUntil,
   reservationExpired,
-  isOrphanReservation,
   RESERVATION_DAYS,
   money,
   dateLabel,
