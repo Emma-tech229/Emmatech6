@@ -20,7 +20,7 @@ import BeniGo from './store.js';
       showError(
         'Votre abonnement vendeur a expiré' +
         (abonnement.endAt ? ' le ' + BeniGo.dateLabel(abonnement.endAt) : '') +
-        ". Contactez l'équipe BeniGo (akakpovictoire17@gmail.com) pour le renouveler, puis revenez publier."
+        ". Contactez l'équipe BeniGo (akakpovictoire1012@gmail.com) pour le renouveler, puis revenez publier."
       );
     }
   });
@@ -156,7 +156,7 @@ import BeniGo from './store.js';
     }
 
     if (blocked) {
-      showError("Votre abonnement vendeur a expiré. Contactez l'équipe BeniGo (akakpovictoire17@gmail.com) pour le renouveler.");
+      showError("Votre abonnement vendeur a expiré. Contactez l'équipe BeniGo (akakpovictoire1012@gmail.com) pour le renouveler.");
       return;
     }
 

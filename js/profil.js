@@ -159,7 +159,7 @@ import BeniGo from './store.js';
       ? 'Expiré le ' + BeniGo.dateLabel(abonnement.endAt) + '.'
       : 'Aucun abonnement vendeur enregistré.';
     expired.textContent =
-      "La publication de nouvelles annonces est bloquée. Contactez l'équipe BeniGo pour renouveler votre abonnement : akakpovictoire17@gmail.com.";
+      "La publication de nouvelles annonces est bloquée. Contactez l'équipe BeniGo pour renouveler votre abonnement : akakpovictoire1012@gmail.com.";
     expired.hidden = false;
   }
 
